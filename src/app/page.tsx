@@ -29,6 +29,10 @@ export default function PlannerApp() {
     currentTaskId,
     timerStatus,
     setTimerStatus,
+    studyEndTime,
+    setStudyEndTime,
+    breakEndTime,
+    setBreakEndTime,
   } = useAppStore();
 
   useEffect(() => {
@@ -205,7 +209,19 @@ export default function PlannerApp() {
                   — {currentTask.title}
                 </span>
                 <div
-                  onClick={(e) => { e.stopPropagation(); setTimerStatus(timerStatus === 'studying' ? 'paused' : 'studying'); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (timerStatus === 'studying') {
+                      // Pause: save remaining, clear end time
+                      setStudyEndTime(null);
+                      setTimerStatus('paused');
+                    } else if (timerStatus === 'paused') {
+                      // Resume: recalculate end time from remaining
+                      const endTime = Date.now() + timeRemaining * 1000;
+                      setStudyEndTime(endTime);
+                      setTimerStatus('studying');
+                    }
+                  }}
                   className="w-7 h-7 rounded-full flex items-center justify-center"
                   style={{ background: 'rgba(255,255,255,0.15)' }}
                 >

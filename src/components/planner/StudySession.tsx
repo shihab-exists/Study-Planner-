@@ -21,6 +21,7 @@ import {
 import { useAppStore } from '@/store/app-store';
 import { formatTime, formatTimeOfDay, getTodayDateString } from '@/lib/time-utils';
 import { sendNotification, playNotificationSound, updateMediaSession, clearMediaSession } from '@/lib/notifications';
+import { createTimerWorker } from '@/lib/timer-worker';
 
 const DURATION_OPTIONS = [
   { label: '5m', value: 5 },
@@ -53,6 +54,8 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
     breakTimeRemaining,
     totalStudied,
     completedTasks,
+    studyEndTime,
+    breakEndTime,
     setTimerStatus,
     setCurrentTaskId,
     setTimeRemaining,
@@ -61,9 +64,12 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
     updateTask,
     setShowAddTask,
     setCurrentView,
+    setStudyEndTime,
+    setBreakEndTime,
   } = useAppStore();
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const workerRef = useRef<Worker | null>(null);
 
   // Use refs for timer values to avoid stale closures in setInterval
   const timeRemainingRef = useRef(timeRemaining);
@@ -71,12 +77,18 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
   const totalStudiedRef = useRef(totalStudied);
   const timerStatusRef = useRef(timerStatus);
   const settingsRef = useRef(settings);
+  const studyEndTimeRef = useRef(studyEndTime);
+  const breakEndTimeRef = useRef(breakEndTime);
+  const selectedBreakDurationRef = useRef(5);
 
   useEffect(() => { timeRemainingRef.current = timeRemaining; }, [timeRemaining]);
   useEffect(() => { breakTimeRemainingRef.current = breakTimeRemaining; }, [breakTimeRemaining]);
   useEffect(() => { totalStudiedRef.current = totalStudied; }, [totalStudied]);
   useEffect(() => { timerStatusRef.current = timerStatus; }, [timerStatus]);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
+  useEffect(() => { studyEndTimeRef.current = studyEndTime; }, [studyEndTime]);
+  useEffect(() => { breakEndTimeRef.current = breakEndTime; }, [breakEndTime]);
+  useEffect(() => { selectedBreakDurationRef.current = selectedBreakDuration; }, [selectedBreakDuration]);
 
   // Duration picker state
   const [showDurationPicker, setShowDurationPicker] = useState(false);
@@ -113,25 +125,28 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
   const completedCount = todaysCompletedIds.length;
   const totalCount = todaysTasks.length + todaysCompletedIds.length;
 
-  const clearTimer = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
-
-  // Timer tick — uses refs to avoid stale values
+  // Initialize Web Worker once (persists across timer starts/stops)
   useEffect(() => {
-    clearTimer();
+    workerRef.current = createTimerWorker();
 
-    if (timerStatus === 'studying') {
-      intervalRef.current = setInterval(() => {
-        const current = timeRemainingRef.current;
-        if (current <= 1) {
-          clearTimer();
+    workerRef.current.onmessage = (e) => {
+      const msg = e.data;
+      if (msg.type === 'tick') {
+        // Worker sends remaining seconds — update store
+        const status = timerStatusRef.current;
+        if (status === 'studying') {
+          setTimeRemaining(msg.remaining);
+        } else if (status === 'break') {
+          setBreakTimeRemaining(msg.remaining);
+        }
+      } else if (msg.type === 'complete') {
+        // Timer completed while possibly in background
+        const status = timerStatusRef.current;
+        if (status === 'studying') {
           const newTotal = totalStudiedRef.current + 1;
           setTotalStudied(newTotal);
           setTimeRemaining(0);
+          setStudyEndTime(null);
           if (settingsRef.current?.notificationsEnabled) {
             sendNotification(
               'Session Complete!',
@@ -139,32 +154,113 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
             );
             playNotificationSound();
           }
+          const breakDur = selectedBreakDurationRef.current;
+          const breakEnd = Date.now() + breakDur * 60 * 1000;
           setTimerStatus('break');
-          setBreakTimeRemaining(selectedBreakDuration * 60);
-          setShowBreakPopup(true);
-        } else {
-          setTimeRemaining(current - 1);
+          setBreakTimeRemaining(breakDur * 60);
+          setBreakEndTime(breakEnd);
+          // Start break in worker
+          workerRef.current?.postMessage({ type: 'start', endTime: breakEnd });
+        } else if (status === 'break') {
+          setBreakTimeRemaining(0);
+          setBreakEndTime(null);
+          if (settingsRef.current?.notificationsEnabled) {
+            sendNotification('Break Over!', 'Time to get back to studying.');
+            playNotificationSound();
+          }
+          setTimerStatus('paused');
         }
-      }, 1000);
-    } else if (timerStatus === 'break') {
+      }
+    };
+
+    return () => {
+      workerRef.current?.postMessage({ type: 'stop' });
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const clearTimer = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  }, []);
+
+  // Visibility change — instantly correct timer when tab comes back to focus
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+
+      // Immediately recalculate remaining from end timestamp
+      const status = timerStatusRef.current;
+      if (status === 'studying' && studyEndTimeRef.current) {
+        const remaining = Math.max(0, Math.round((studyEndTimeRef.current - Date.now()) / 1000));
+        setTimeRemaining(remaining);
+      } else if (status === 'break' && breakEndTimeRef.current) {
+        const remaining = Math.max(0, Math.round((breakEndTimeRef.current - Date.now()) / 1000));
+        setBreakTimeRemaining(remaining);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [setTimeRemaining, setBreakTimeRemaining]);
+
+  // Timer tick — main thread interval (supplementary to Web Worker)
+  // Computes remaining from end timestamp so it's immune to throttling
+  useEffect(() => {
+    clearTimer();
+
+    if (timerStatus === 'studying' && studyEndTime) {
       intervalRef.current = setInterval(() => {
-        const current = breakTimeRemainingRef.current;
-        if (current <= 1) {
+        const remaining = Math.max(0, Math.round((studyEndTime - Date.now()) / 1000));
+        if (remaining <= 0) {
+          clearTimer();
+          const newTotal = totalStudiedRef.current + 1;
+          setTotalStudied(newTotal);
+          setTimeRemaining(0);
+          setStudyEndTime(null);
+          workerRef.current?.postMessage({ type: 'stop' });
+          if (settingsRef.current?.notificationsEnabled) {
+            sendNotification(
+              'Session Complete!',
+              'Your study session is done. Take a break.'
+            );
+            playNotificationSound();
+          }
+          const breakDur = selectedBreakDurationRef.current;
+          const breakEnd = Date.now() + breakDur * 60 * 1000;
+          setTimerStatus('break');
+          setBreakTimeRemaining(breakDur * 60);
+          setBreakEndTime(breakEnd);
+          workerRef.current?.postMessage({ type: 'start', endTime: breakEnd });
+        } else {
+          setTimeRemaining(remaining);
+        }
+      }, 250); // 250ms for smooth countdown display
+    } else if (timerStatus === 'break' && breakEndTime) {
+      intervalRef.current = setInterval(() => {
+        const remaining = Math.max(0, Math.round((breakEndTime - Date.now()) / 1000));
+        if (remaining <= 0) {
           clearTimer();
           setBreakTimeRemaining(0);
+          setBreakEndTime(null);
+          workerRef.current?.postMessage({ type: 'stop' });
           if (settingsRef.current?.notificationsEnabled) {
             sendNotification('Break Over!', 'Time to get back to studying.');
             playNotificationSound();
           }
           setTimerStatus('paused');
         } else {
-          setBreakTimeRemaining(current - 1);
+          setBreakTimeRemaining(remaining);
         }
-      }, 1000);
+      }, 250);
     }
 
     return clearTimer;
-  }, [timerStatus, clearTimer, setTimerStatus, setTimeRemaining, setBreakTimeRemaining, setTotalStudied, selectedBreakDuration]);
+  }, [timerStatus, clearTimer, setTimerStatus, setTimeRemaining, setBreakTimeRemaining, setTotalStudied, studyEndTime, breakEndTime, setStudyEndTime, setBreakEndTime]);
 
   // Media Session API — lock screen timer display
   useEffect(() => {
@@ -203,13 +299,18 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
   const startStudyWithDuration = () => {
     if (!pendingTaskId) return;
     setCurrentTaskId(pendingTaskId);
-    setTimeRemaining(selectedDuration * 60);
+    const durationSeconds = selectedDuration * 60;
+    const endTime = Date.now() + durationSeconds * 1000;
+    setTimeRemaining(durationSeconds);
+    setStudyEndTime(endTime);
     setTotalStudied(0);
     setTimerStatus('studying');
     setShowDurationPicker(false);
     setShowBreakPopup(false);
     setStudyView('timer');
     setCurrentView('study');
+    // Start Web Worker with end time
+    workerRef.current?.postMessage({ type: 'start', endTime });
     const task = tasks.find((t) => t.id === pendingTaskId);
     if (task && settings?.notificationsEnabled) {
       sendNotification('Study Time', `Time to study: ${task.title} (${selectedDuration} min)`);
@@ -218,18 +319,33 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
 
   const pauseStudy = () => {
     clearTimer();
+    // Save remaining time before clearing end time
+    const remaining = timeRemainingRef.current;
+    setStudyEndTime(null);
+    setBreakEndTime(null);
+    workerRef.current?.postMessage({ type: 'stop' });
+    setTimeRemaining(remaining);
     setTimerStatus('paused');
   };
 
   const resumeStudy = () => {
+    // Recalculate end time from current remaining
+    const remaining = timeRemainingRef.current;
+    const endTime = Date.now() + remaining * 1000;
+    setStudyEndTime(endTime);
     setTimerStatus('studying');
+    workerRef.current?.postMessage({ type: 'start', endTime });
   };
 
   const continueAfterBreak = () => {
     clearTimer();
     setShowBreakPopup(false);
-    setTimeRemaining(selectedDuration * 60);
+    const durationSeconds = selectedDuration * 60;
+    const endTime = Date.now() + durationSeconds * 1000;
+    setTimeRemaining(durationSeconds);
+    setStudyEndTime(endTime);
     setTimerStatus('studying');
+    workerRef.current?.postMessage({ type: 'start', endTime });
   };
 
   const stopStudy = () => {
@@ -239,11 +355,14 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
     setTimeRemaining(0);
     setBreakTimeRemaining(0);
     setTotalStudied(0);
+    setStudyEndTime(null);
+    setBreakEndTime(null);
     setShowBreakPopup(false);
     setFocusMode(false);
     setStudyView('timer');
     setCurrentView('planner');
     userDismissedFocus.current = false;
+    workerRef.current?.postMessage({ type: 'stop' });
   };
 
   const completeTask = (taskId: string) => {

@@ -52,11 +52,15 @@ export interface AppState {
   timeRemaining: number;
   breakTimeRemaining: number;
   totalStudied: number;
+  studyEndTime: number | null;   // absolute timestamp (ms) when study timer should end
+  breakEndTime: number | null;   // absolute timestamp (ms) when break timer should end
   setTimerStatus: (status: TimerStatus) => void;
   setCurrentTaskId: (id: string | null) => void;
   setTimeRemaining: (time: number) => void;
   setBreakTimeRemaining: (time: number) => void;
   setTotalStudied: (time: number) => void;
+  setStudyEndTime: (time: number | null) => void;
+  setBreakEndTime: (time: number | null) => void;
 
   // Timezone
   detectedTimezone: string;
@@ -148,11 +152,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   timeRemaining: 30 * 60,
   breakTimeRemaining: 5 * 60,
   totalStudied: 0,
+  studyEndTime: null,
+  breakEndTime: null,
   setTimerStatus: (timerStatus) => set({ timerStatus }),
   setCurrentTaskId: (currentTaskId) => set({ currentTaskId }),
   setTimeRemaining: (timeRemaining) => set({ timeRemaining }),
   setBreakTimeRemaining: (breakTimeRemaining) => set({ breakTimeRemaining }),
   setTotalStudied: (totalStudied) => set({ totalStudied }),
+  setStudyEndTime: (studyEndTime) => set({ studyEndTime }),
+  setBreakEndTime: (breakEndTime) => set({ breakEndTime }),
 
   // Timezone — safe default, updated client-side in loadFromStorage
   detectedTimezone: 'UTC',
