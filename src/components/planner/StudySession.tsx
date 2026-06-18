@@ -288,7 +288,7 @@ export function StudySession() {
   const isBreak = timerStatus === 'break' || timerStatus === 'breakPaused';
 
   return (
-    <div className="flex flex-col h-[calc(100dvh)]">
+    <div className="flex-1 flex flex-col overflow-hidden relative">
       {/* ===== FOCUS MODE — Full Screen Timer ===== */}
       <AnimatePresence>
         {focusMode && currentTask && (
@@ -725,7 +725,7 @@ export function StudySession() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: studyView === 'tasks' ? -40 : 0 }}
             transition={{ duration: 0.2 }}
-            className="flex-1 overflow-y-auto px-[clamp(12px,3vw,16px)] py-3"
+            className="flex-1 overflow-y-auto px-4 pt-3 pb-20"
           >
             {/* Back button when timer is active and viewing tasks */}
             {isTimerActive && (
@@ -850,16 +850,18 @@ export function StudySession() {
         )}
       </AnimatePresence>
 
-      {/* ===== BOTTOM ADD TASK — always visible, pinned to bottom ===== */}
-      <div className="flex-shrink-0 px-[clamp(10px,2.5vw,14px)] pb-[clamp(10px,2.5vw,14px)]" style={{ paddingBottom: 'max(clamp(10px, 2.5vw, 14px), env(safe-area-inset-bottom))' }}>
-        <button
-          onClick={() => setShowAddTask(true)}
-          className="w-full min-h-[44px] rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 flex items-center justify-center gap-2 shadow-sm"
-          aria-label="Add new study task"
-        >
-          <Circle className="w-4 h-4" fill="currentColor" aria-hidden="true" />
-          Add Task
-        </button>
+      {/* ===== BOTTOM ADD TASK BAR — fixed, always visible ===== */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 max-w-[480px] mx-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="px-4 pt-3 pb-3" style={{ background: 'color-mix(in srgb, var(--color-card) 80%, transparent)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: '1px solid color-mix(in srgb, var(--color-border) 50%, transparent)' }}>
+          <button
+            onClick={() => setShowAddTask(true)}
+            className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-medium text-[16px] transition-all hover:opacity-90 flex items-center justify-center gap-2"
+            aria-label="Add new study task"
+          >
+            <Circle className="w-4 h-4" fill="currentColor" aria-hidden="true" />
+            Add Task
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -944,58 +946,54 @@ function TaskCard({
       role="listitem"
       aria-label={`Task: ${title}`}
     >
+      {/* Collapsed view — max 64px */}
       <div
         onClick={() => {
           if (!editing) setExpanded(!expanded);
         }}
-        className="p-[clamp(12px,3vw,16px)]"
+        className="flex items-center gap-3 px-4 py-3"
       >
-        <div className="flex items-start gap-3">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!isCompleting) onComplete();
-            }}
-            disabled={isCompleting}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full flex-shrink-0 -ml-2 -mt-2 hover:bg-green-500/10 active:bg-green-500/20 transition-colors"
-            aria-label={`Complete task: ${title}`}
-          >
-            <div className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-all ${
-              isCompleting
-                ? 'border-green-500 bg-green-500 scale-110'
-                : 'border-muted-foreground/30 hover:border-green-500'
-            }`}>
-              <Check className={`w-3 h-3 transition-all ${isCompleting ? 'text-white' : 'text-green-500'}`} aria-hidden="true" />
-            </div>
-          </button>
+        {/* Checkbox — 24px visual, 44px hit area via padding */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isCompleting) onComplete();
+          }}
+          disabled={isCompleting}
+          className="flex-shrink-0 flex items-center justify-center w-[44px] h-[44px] -ml-[10px] -my-2 rounded-full hover:bg-green-500/10 active:bg-green-500/20 transition-colors"
+          aria-label={`Complete task: ${title}`}
+        >
+          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+            isCompleting
+              ? 'border-green-500 bg-green-500 scale-110'
+              : 'border-muted-foreground/30 hover:border-green-500'
+          }`}>
+            <Check className={`w-3.5 h-3.5 transition-all ${isCompleting ? 'text-white' : 'text-green-500'}`} aria-hidden="true" />
+          </div>
+        </button>
 
+        {/* Task info — compact single line */}
+        <div className="flex-1 min-w-0 flex items-center justify-between gap-2">
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex-1 min-w-0">
-                <h4 className="font-medium text-[clamp(13px,3.2vw,14px)] leading-tight truncate">{title}</h4>
-                {description && !expanded && (
-                  <p className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground mt-0.5 line-clamp-1">{description}</p>
-                )}
-              </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                {isActive && isStudying && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
-                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                    Active
-                  </div>
-                )}
-                <motion.div
-                  animate={{ rotate: expanded ? 180 : 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="text-muted-foreground"
-                >
-                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                </motion.div>
-              </div>
-            </div>
-            <div className="mt-1.5 text-[clamp(11px,2.8vw,12px)] text-muted-foreground font-mono">
+            <h4 className="text-[14px] font-medium leading-tight truncate">{title}</h4>
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <span className="text-[12px] text-muted-foreground font-mono tabular-nums">
               {formatTimeOfDay(scheduledTime, timeFormat)}
-            </div>
+            </span>
+            {isActive && isStudying && (
+              <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                Active
+              </div>
+            )}
+            <motion.div
+              animate={{ rotate: expanded ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+              className="text-muted-foreground"
+            >
+              <ChevronDown className="w-4 h-4" aria-hidden="true" />
+            </motion.div>
           </div>
         </div>
       </div>
