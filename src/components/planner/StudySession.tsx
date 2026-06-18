@@ -86,6 +86,9 @@ export function StudySession() {
   // Break popup state
   const [showBreakPopup, setShowBreakPopup] = useState(false);
 
+  // Task completion animation — tracks which task is being animated out
+  const [completingId, setCompletingId] = useState<string | null>(null);
+
   // Focus mode — auto full-screen when timer running & no next task
   const [focusMode, setFocusMode] = useState(false);
   const userDismissedFocus = useRef(false);
@@ -234,10 +237,16 @@ export function StudySession() {
   };
 
   const completeTask = (taskId: string) => {
-    useAppStore.getState().completeTask(taskId, totalStudied);
-    if (currentTaskId === taskId) {
-      stopStudy();
-    }
+    // Trigger swipe-away animation first
+    setCompletingId(taskId);
+    // Wait for animation to finish, then actually complete
+    setTimeout(() => {
+      useAppStore.getState().completeTask(taskId, totalStudied);
+      setCompletingId(null);
+      if (currentTaskId === taskId) {
+        stopStudy();
+      }
+    }, 380);
   };
 
   const deleteTask = (taskId: string) => {
@@ -330,7 +339,7 @@ export function StudySession() {
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`font-mono font-bold tracking-tight tabular-nums timer-text ${isBreak ? 'text-amber-500' : ''}`}>
+                <span className={`font-mono font-bold tracking-tight tabular-nums timer-text ${isBreak ? 'text-amber-500' : ''}`} aria-live="off" aria-label={`${Math.floor(timeRemaining / 60)} minutes ${timeRemaining % 60} seconds remaining`}>
                   {isBreak ? formatTime(Math.max(0, breakTimeRemaining)) : formatTime(Math.max(0, timeRemaining))}
                 </span>
                 <span className="text-[clamp(10px,2.5vmin,14px)] text-muted-foreground mt-1 uppercase tracking-wider">
@@ -753,6 +762,7 @@ export function StudySession() {
                     timeFormat={settings?.timeFormat || '24'}
                     isActive={false}
                     isStudying={false}
+                    isCompleting={completingId === task.id}
                     onStart={() => openDurationPicker(task.id)}
                     onEdit={(data) => updateTask(task.id, data)}
                     onComplete={() => completeTask(task.id)}
@@ -780,6 +790,7 @@ export function StudySession() {
                   timeFormat={settings?.timeFormat || '24'}
                   isActive={false}
                   isStudying={false}
+                  isCompleting={completingId === nextTask.id}
                   onStart={() => openDurationPicker(nextTask.id)}
                   onEdit={(data) => updateTask(nextTask.id, data)}
                   onComplete={() => completeTask(nextTask.id)}
@@ -843,9 +854,10 @@ export function StudySession() {
       <div className="mt-auto p-[clamp(12px,3vw,16px)]">
         <button
           onClick={() => setShowAddTask(true)}
-          className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm"
+          className="w-full min-h-[48px] rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 flex items-center justify-center gap-2 shadow-sm"
+          aria-label="Add new study task"
         >
-          <Circle className="w-4 h-4" fill="currentColor" />
+          <Circle className="w-4 h-4" fill="currentColor" aria-hidden="true" />
           Add Task
         </button>
       </div>
@@ -863,6 +875,7 @@ function TaskCard({
   timeFormat,
   isActive,
   isStudying,
+  isCompleting,
   onStart,
   onEdit,
   onComplete,
@@ -876,6 +889,7 @@ function TaskCard({
   timeFormat: string;
   isActive: boolean;
   isStudying: boolean;
+  isCompleting: boolean;
   onStart: () => void;
   onEdit: (data: { title: string; description: string | null; scheduledTime: string; scheduledDate: string }) => void;
   onComplete: () => void;
@@ -917,13 +931,18 @@ function TaskCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -100 }}
+      transition={{ type: 'spring', damping: 25, stiffness: 300 }}
       className={`rounded-xl border transition-all cursor-pointer select-none ${
+        isCompleting ? 'animate-task-complete' : ''
+      } ${
         expanded
           ? 'bg-card border-primary/30 shadow-md ring-1 ring-primary/10'
           : isActive
             ? 'bg-primary/5 border-primary/20 shadow-sm'
             : 'bg-card border-border/50 hover:border-border'
       }`}
+      role="listitem"
+      aria-label={`Task: ${title}`}
     >
       <div
         onClick={() => {
@@ -935,12 +954,19 @@ function TaskCard({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              onComplete();
+              if (!isCompleting) onComplete();
             }}
-            className="mt-0.5 w-5 h-5 rounded-full border-2 border-muted-foreground/30 flex-shrink-0 flex items-center justify-center hover:border-green-500 hover:bg-green-500/10 active:bg-green-500/20 transition-colors"
-            aria-label="Complete task"
+            disabled={isCompleting}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full flex-shrink-0 -ml-2 -mt-2 hover:bg-green-500/10 active:bg-green-500/20 transition-colors"
+            aria-label={`Complete task: ${title}`}
           >
-            <Check className="w-3 h-3 text-green-500" />
+            <div className={`w-[22px] h-[22px] rounded-full border-2 flex items-center justify-center transition-all ${
+              isCompleting
+                ? 'border-green-500 bg-green-500 scale-110'
+                : 'border-muted-foreground/30 hover:border-green-500'
+            }`}>
+              <Check className={`w-3 h-3 transition-all ${isCompleting ? 'text-white' : 'text-green-500'}`} aria-hidden="true" />
+            </div>
           </button>
 
           <div className="flex-1 min-w-0">
@@ -963,7 +989,7 @@ function TaskCard({
                   transition={{ duration: 0.2 }}
                   className="text-muted-foreground"
                 >
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
                 </motion.div>
               </div>
             </div>
@@ -992,24 +1018,27 @@ function TaskCard({
               {!isActive && (
                 <button
                   onClick={(e) => { e.stopPropagation(); onStart(); setExpanded(false); }}
-                  className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:opacity-90 active:scale-[0.97] flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:opacity-90 flex items-center justify-center gap-1.5"
+                  aria-label={`Start study session for ${title}`}
                 >
-                  <Play className="w-3.5 h-3.5" fill="currentColor" />
+                  <Play className="w-3.5 h-3.5" fill="currentColor" aria-hidden="true" />
                   Start Study
                 </button>
               )}
               <button
                 onClick={(e) => { e.stopPropagation(); setEditing(true); }}
-                className="flex-1 py-2.5 rounded-xl bg-muted text-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-muted/80 active:scale-[0.97] flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[44px] rounded-xl bg-muted text-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-muted/80 flex items-center justify-center gap-1.5"
+                aria-label={`Edit task: ${title}`}
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 Edit
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); onDelete(); setExpanded(false); }}
-                className="py-2.5 px-4 rounded-xl bg-destructive/10 text-destructive text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-destructive/20 active:scale-[0.97] flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-4 rounded-xl bg-destructive/10 text-destructive text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-destructive/20 flex items-center justify-center gap-1.5"
+                aria-label={`Delete task: ${title}`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Delete
               </button>
             </div>

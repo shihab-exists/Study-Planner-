@@ -55,6 +55,8 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl p-[clamp(16px,4vw,24px)] pb-[clamp(24px,6vw,32px)] sm:pb-6 z-10 border shadow-xl max-h-[90dvh] overflow-y-auto"
+          role="dialog"
+          aria-label="Add new study task"
         >
           <div className="sm:hidden flex justify-center mb-4">
             <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
@@ -64,9 +66,10 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
             <h2 className="text-[clamp(16px,4vw,18px)] font-semibold">New Study Task</h2>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+              aria-label="Close add task form"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -114,9 +117,9 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
             <button
               type="submit"
               disabled={!title.trim()}
-              className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
+              className="w-full min-h-[48px] rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden="true" />
               Add Task
             </button>
           </form>

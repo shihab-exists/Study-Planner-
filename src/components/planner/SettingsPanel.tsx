@@ -67,6 +67,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl z-10 border shadow-xl max-h-[85dvh] flex flex-col"
+          role="dialog"
+          aria-label="Settings"
         >
           <div className="sm:hidden flex justify-center pt-3">
             <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
@@ -76,9 +78,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             <h2 className="text-[clamp(16px,4vw,18px)] font-semibold">Settings</h2>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+              aria-label="Close settings panel"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
