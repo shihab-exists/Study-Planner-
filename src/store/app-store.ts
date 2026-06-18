@@ -4,6 +4,7 @@ import {
   getTasks,
   saveTasks,
   addTask as storageAddTask,
+  updateTask as storageUpdateTask,
   deleteTask as storageDeleteTask,
   getCompletedTasks,
   saveCompletedTasks,
@@ -40,6 +41,7 @@ export interface AppState {
   setCompletedTasks: (tasks: CompletedTask[]) => void;
   setSettings: (settings: AppSettings) => void;
   addTask: (data: { title: string; description: string | null; scheduledTime: string; scheduledDate: string }) => void;
+  updateTask: (id: string, data: Partial<{ title: string; description: string | null; scheduledTime: string; scheduledDate: string }>) => void;
   removeTask: (id: string) => void;
   completeTask: (id: string, studyDuration: number) => void;
 
@@ -103,6 +105,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   addTask: (data) => {
     const newTask = storageAddTask(data);
     set({ tasks: [...get().tasks, newTask] });
+  },
+
+  updateTask: (id, data) => {
+    const updated = storageUpdateTask(id, data);
+    if (updated) {
+      set({ tasks: get().tasks.map((t) => (t.id === id ? updated : t)) });
+    }
   },
 
   removeTask: (id) => {

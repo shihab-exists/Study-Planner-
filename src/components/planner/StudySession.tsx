@@ -7,13 +7,13 @@ import {
   Pause,
   RotateCcw,
   Coffee,
-  ChevronDown,
   Check,
   Trash2,
   BookOpen,
   Circle,
   Clock,
   X,
+  Pencil,
 } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
 import { formatTime, formatTimeOfDay, getTodayDateString } from '@/lib/time-utils';
@@ -54,6 +54,7 @@ export function StudySession() {
     setTasks,
     setCompletedTasks,
     completedTasks,
+    updateTask,
     setShowAddTask,
   } = useAppStore();
 
@@ -557,10 +558,12 @@ export function StudySession() {
                 title={task.title}
                 description={task.description}
                 scheduledTime={task.scheduledTime}
+                scheduledDate={task.scheduledDate}
                 timeFormat={settings?.timeFormat || '24'}
                 isActive={currentTaskId === task.id}
                 isStudying={timerStatus === 'studying' || timerStatus === 'paused'}
                 onStart={() => openDurationPicker(task.id)}
+                onEdit={(data) => updateTask(task.id, data)}
                 onComplete={() => completeTask(task.id)}
                 onDelete={() => deleteTask(task.id)}
               />
@@ -583,10 +586,12 @@ export function StudySession() {
                 title={task.title}
                 description={task.description}
                 scheduledTime={task.scheduledTime}
+                scheduledDate={task.scheduledDate}
                 timeFormat={settings?.timeFormat || '24'}
                 isActive={currentTaskId === task.id}
                 isStudying={timerStatus === 'studying' || timerStatus === 'paused'}
                 onStart={() => openDurationPicker(task.id)}
+                onEdit={(data) => updateTask(task.id, data)}
                 onComplete={() => completeTask(task.id)}
                 onDelete={() => deleteTask(task.id)}
               />
@@ -625,16 +630,18 @@ export function StudySession() {
   );
 }
 
-// Task Card Component
+// Task Card Component — click to expand, shows edit/start/delete inside
 function TaskCard({
   taskId,
   title,
   description,
   scheduledTime,
+  scheduledDate,
   timeFormat,
   isActive,
   isStudying,
   onStart,
+  onEdit,
   onComplete,
   onDelete,
 }: {
@@ -642,14 +649,45 @@ function TaskCard({
   title: string;
   description: string | null;
   scheduledTime: string;
+  scheduledDate: string;
   timeFormat: string;
   isActive: boolean;
   isStudying: boolean;
   onStart: () => void;
+  onEdit: (data: { title: string; description: string | null; scheduledTime: string; scheduledDate: string }) => void;
   onComplete: () => void;
   onDelete: () => void;
 }) {
-  const [showActions, setShowActions] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState(title);
+  const [editDescription, setEditDescription] = useState(description || '');
+  const [editTime, setEditTime] = useState(scheduledTime);
+
+  // Sync form values when props change (e.g. after edit saves)
+  useEffect(() => {
+    setEditTitle(title);
+    setEditDescription(description || '');
+    setEditTime(scheduledTime);
+  }, [title, description, scheduledTime]);
+
+  const handleSaveEdit = () => {
+    if (!editTitle.trim()) return;
+    onEdit({
+      title: editTitle.trim(),
+      description: editDescription.trim() || null,
+      scheduledTime: editTime,
+      scheduledDate,
+    });
+    setEditing(false);
+  };
+
+  const handleCancelEdit = () => {
+    setEditTitle(title);
+    setEditDescription(description || '');
+    setEditTime(scheduledTime);
+    setEditing(false);
+  };
 
   return (
     <motion.div
@@ -657,90 +695,191 @@ function TaskCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -100 }}
-      className={`rounded-xl border p-4 transition-all ${
-        isActive
-          ? 'bg-primary/5 border-primary/20 shadow-sm'
-          : 'bg-card border-border/50 hover:border-border'
+      className={`rounded-xl border transition-all cursor-pointer select-none ${
+        expanded
+          ? 'bg-card border-primary/30 shadow-md ring-1 ring-primary/10'
+          : isActive
+            ? 'bg-primary/5 border-primary/20 shadow-sm'
+            : 'bg-card border-border/50 hover:border-border'
       }`}
     >
-      <div className="flex items-start gap-3">
-        {/* Checkbox */}
-        <button
-          onClick={onComplete}
-          className="mt-0.5 w-5 h-5 rounded-full border-2 border-muted-foreground/30 flex-shrink-0 flex items-center justify-center hover:border-primary transition-colors"
-          aria-label="Complete task"
-        >
-          <Check className="w-3 h-3 text-primary opacity-0 hover:opacity-100" />
-        </button>
+      {/* Collapsed view — tap to expand */}
+      <div
+        onClick={() => {
+          if (!editing) setExpanded(!expanded);
+        }}
+        className="p-4"
+      >
+        <div className="flex items-start gap-3">
+          {/* Checkbox */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onComplete();
+            }}
+            className="mt-0.5 w-5 h-5 rounded-full border-2 border-muted-foreground/30 flex-shrink-0 flex items-center justify-center hover:border-primary transition-colors"
+            aria-label="Complete task"
+          >
+            <Check className="w-3 h-3 text-primary opacity-0 hover:opacity-100" />
+          </button>
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1 min-w-0">
-              <h4 className="font-medium text-sm leading-tight truncate">{title}</h4>
-              {description && (
-                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{description}</p>
-              )}
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <h4 className="font-medium text-sm leading-tight truncate">{title}</h4>
+                {description && !expanded && (
+                  <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{description}</p>
+                )}
+              </div>
+
+              {/* Active badge */}
+              <div className="flex items-center gap-1 flex-shrink-0">
+                {isActive && isStudying && (
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                    Active
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center gap-1 flex-shrink-0">
-              {isActive && isStudying && (
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                  Active
-                </div>
-              )}
-
-              <button
-                onClick={() => setShowActions(!showActions)}
-                className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
-                aria-label="More options"
-              >
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showActions ? 'rotate-180' : ''}`} />
-              </button>
+            {/* Time */}
+            <div className="mt-1.5 text-xs text-muted-foreground font-mono">
+              {formatTimeOfDay(scheduledTime, timeFormat)}
             </div>
-          </div>
-
-          {/* Time */}
-          <div className="mt-2 text-xs text-muted-foreground font-mono">
-            {formatTimeOfDay(scheduledTime, timeFormat)}
           </div>
         </div>
       </div>
 
-      {/* Expanded Actions */}
+      {/* Expanded content — actions or edit form */}
       <AnimatePresence>
-        {showActions && (
+        {expanded && !editing && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/50">
+            {/* Description when expanded */}
+            {description && (
+              <div className="px-4 pb-2">
+                <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 px-4 pb-4 pt-1">
               {!isActive && (
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     onStart();
-                    setShowActions(false);
+                    setExpanded(false);
                   }}
-                  className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold transition-all hover:opacity-90 active:scale-[0.97] flex items-center justify-center gap-1.5"
                 >
-                  <Play className="w-3 h-3" fill="currentColor" />
+                  <Play className="w-3.5 h-3.5" fill="currentColor" />
                   Start Study
                 </button>
               )}
               <button
-                onClick={() => {
-                  onDelete();
-                  setShowActions(false);
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEditing(true);
                 }}
-                className="py-2 px-3 rounded-lg bg-destructive/10 text-destructive text-xs font-medium transition-all hover:bg-destructive/20 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-muted text-foreground text-xs font-semibold transition-all hover:bg-muted/80 active:scale-[0.97] flex items-center justify-center gap-1.5"
               >
-                <Trash2 className="w-3 h-3" />
+                <Pencil className="w-3.5 h-3.5" />
+                Edit
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                  setExpanded(false);
+                }}
+                className="py-2.5 px-4 rounded-xl bg-destructive/10 text-destructive text-xs font-semibold transition-all hover:bg-destructive/20 active:scale-[0.97] flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
                 Delete
               </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit form when expanded + editing */}
+      <AnimatePresence>
+        {expanded && editing && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="px-4 pb-4 pt-1 space-y-3 border-t border-border/50">
+              {/* Edit title */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Title</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Edit time */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Scheduled Time</label>
+                <input
+                  type="time"
+                  value={editTime}
+                  onChange={(e) => setEditTime(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Edit description */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Description</label>
+                <textarea
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  placeholder="Add notes..."
+                  rows={2}
+                  className="w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Save / Cancel */}
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSaveEdit();
+                  }}
+                  disabled={!editTitle.trim()}
+                  className="flex-1 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Save Changes
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCancelEdit();
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-muted text-foreground text-xs font-semibold transition-all hover:bg-muted/80"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </motion.div>
         )}

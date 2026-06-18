@@ -51,6 +51,19 @@ export function addTask(data: { title: string; description: string | null; sched
   return newTask;
 }
 
+export function updateTask(id: string, data: Partial<{ title: string; description: string | null; scheduledTime: string; scheduledDate: string }>): Task | null {
+  const tasks = getTasks();
+  const index = tasks.findIndex((t) => t.id === id);
+  if (index === -1) return null;
+  tasks[index] = {
+    ...tasks[index],
+    ...data,
+    updatedAt: new Date().toISOString(),
+  };
+  saveTasks(tasks);
+  return tasks[index];
+}
+
 export function deleteTask(id: string): void {
   const tasks = getTasks().filter((t) => t.id !== id);
   saveTasks(tasks);
