@@ -57,9 +57,6 @@ export function StudySession() {
     setTimeRemaining,
     setBreakTimeRemaining,
     setTotalStudied,
-    setTasks,
-    setCompletedTasks,
-    completedTasks,
     updateTask,
     setShowAddTask,
   } = useAppStore();
