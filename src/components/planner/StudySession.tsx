@@ -15,7 +15,6 @@ import {
   Pencil,
   ChevronDown,
   ArrowRight,
-  ArrowLeft,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
@@ -280,15 +279,10 @@ export function StudySession() {
     }
   }, [isTimerActive, nextTask, focusMode, showBreakPopup, showDurationPicker]);
 
-  // Shared timer rendering (used in both main view and floating)
-  const timerTime = isTimerActive && (timerStatus === 'break' || timerStatus === 'breakPaused')
-    ? formatTime(Math.max(0, breakTimeRemaining))
-    : formatTime(Math.max(0, timeRemaining));
-
   const isBreak = timerStatus === 'break' || timerStatus === 'breakPaused';
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden relative">
+    <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
       {/* ===== FOCUS MODE — Full Screen Timer ===== */}
       <AnimatePresence>
         {focusMode && currentTask && (
@@ -725,19 +719,8 @@ export function StudySession() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: studyView === 'tasks' ? -40 : 0 }}
             transition={{ duration: 0.2 }}
-            className="flex-1 overflow-y-auto px-4 pt-3 pb-20"
+            className="flex-1 overflow-y-auto px-4 pt-3 pb-[80px]"
           >
-            {/* Back button when timer is active and viewing tasks */}
-            {isTimerActive && (
-              <button
-                onClick={() => setStudyView('timer')}
-                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors mb-3 ml-1"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span className="text-[clamp(12px,3vw,14px)] font-medium">Back to Timer</span>
-              </button>
-            )}
-
             {/* Timer idle: show ALL tasks */}
             {!isTimerActive && sortedTasks.length > 0 ? (
               <div className="space-y-2">
@@ -827,41 +810,19 @@ export function StudySession() {
         ) : null}
       </AnimatePresence>
 
-      {/* ===== FLOATING MINI-TIMER (visible when timer active + viewing tasks) ===== */}
-      <AnimatePresence>
-        {isTimerActive && studyView === 'tasks' && currentTask && !focusMode && !showBreakPopup && !showDurationPicker && (
-          <motion.button
-            key="floating-timer"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: 'spring', damping: 15, stiffness: 200 }}
-            onClick={() => setStudyView('timer')}
-            className={`fixed bottom-20 right-4 z-40 floating-timer rounded-full flex flex-col items-center justify-center shadow-2xl border-2 transition-all hover:scale-110 active:scale-95 ${
-              isBreak
-                ? 'bg-amber-500 text-white border-amber-400'
-                : 'bg-card text-foreground border-primary/30'
-            }`}
-            aria-label="Return to timer"
-          >
-            <span className="font-mono font-bold tabular-nums">{timerTime}</span>
-            <div className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-          </motion.button>
-        )}
-      </AnimatePresence>
-
       {/* ===== BOTTOM ADD TASK BAR — fixed, always visible ===== */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 max-w-[480px] mx-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="px-4 pt-3 pb-3" style={{ background: 'color-mix(in srgb, var(--color-card) 80%, transparent)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: '1px solid color-mix(in srgb, var(--color-border) 50%, transparent)' }}>
-          <button
-            onClick={() => setShowAddTask(true)}
-            className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-medium text-[16px] transition-all hover:opacity-90 flex items-center justify-center gap-2"
-            aria-label="Add new study task"
-          >
-            <Circle className="w-4 h-4" fill="currentColor" aria-hidden="true" />
-            Add Task
-          </button>
-        </div>
+      <div
+        className="fixed bottom-0 left-0 right-0 px-4 bg-[var(--color-card)]/80 backdrop-blur-md"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)', paddingTop: '12px' }}
+      >
+        <button
+          onClick={() => setShowAddTask(true)}
+          className="w-full h-12 rounded-xl font-medium text-[15px] flex items-center justify-center gap-2"
+          style={{ background: 'var(--color-primary)', color: '#fff' }}
+        >
+          <Circle className="w-5 h-5" aria-hidden="true" />
+          Add task
+        </button>
       </div>
     </div>
   );

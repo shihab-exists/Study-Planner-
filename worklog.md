@@ -61,3 +61,23 @@ Stage Summary:
 - App builds cleanly with zero compilation errors
 - All SSR hydration issues resolved (safe UTC defaults)
 - Task management now fully functional
+---
+Task ID: 3
+Agent: Main Agent
+Task: Layout fixes — remove back arrow & floating timer, fix Add Task bar visibility
+
+Work Log:
+- Removed "Back to Timer" button (ArrowLeft icon) from StudySession task list view
+- Removed floating mini-timer overlay (AnimatePresence block with timerTime)
+- Cleaned up unused `timerTime` variable and `ArrowLeft` import
+- Changed StudySession root from `flex-1` to `flex-1 min-h-0` (proper flex child, parent already h-[100dvh])
+- Changed task list `pb-20` to `pb-[80px]` to prevent last task hiding behind Add Task bar
+- Replaced Add Task bar with exact user spec: `fixed bottom-0 left-0 right-0 px-4 bg-[var(--color-card)]/80 backdrop-blur-md` with safe-area padding, 48px height button, 15px font, `var(--color-primary)` background
+- Verified page.tsx header already has `flex-shrink-0` — no changes needed there
+- Build passes clean with zero errors
+
+Stage Summary:
+- Only file changed: `src/components/planner/StudySession.tsx`
+- Removed: back arrow button, floating mini timer overlay, unused imports/variables
+- Fixed: task list bottom padding (pb-[80px]), Add Task fixed bottom bar with backdrop blur
+- No colors, accents, animations, or logic were modified
