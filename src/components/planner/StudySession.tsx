@@ -94,7 +94,9 @@ export function StudySession() {
 
   const currentTask = tasks.find((t) => t.id === currentTaskId);
 
-  const sortedTasks = [...tasks].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
+  const today = getTodayDateString();
+  const todaysTasks = tasks.filter((t) => t.scheduledDate === today);
+  const sortedTasks = [...todaysTasks].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
   const nextTask = sortedTasks.find((t) => t.id !== currentTaskId) || null;
   const isTimerActive = timerStatus === 'studying' || timerStatus === 'paused' ||
     timerStatus === 'break' || timerStatus === 'breakPaused';
@@ -251,8 +253,6 @@ export function StudySession() {
       : timerStatus === 'break' || timerStatus === 'breakPaused'
         ? selectedBreakDuration > 0 ? ((selectedBreakDuration * 60 - breakTimeRemaining) / (selectedBreakDuration * 60)) * 100 : 0
         : 0;
-
-  const today = getTodayDateString();
 
   // Auto-enter focus mode when timer running and no next task
   useEffect(() => {
@@ -716,7 +716,7 @@ export function StudySession() {
             )}
 
             {/* Timer idle: show ALL tasks */}
-            {!isTimerActive && tasks.length > 0 ? (
+            {!isTimerActive && sortedTasks.length > 0 ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-2 px-1">
                   <BookOpen className="w-3 h-3 text-muted-foreground" />
@@ -725,7 +725,7 @@ export function StudySession() {
                   </span>
                   <div className="flex-1 h-px bg-border/50" />
                   <span className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground">
-                    {tasks.length} task{tasks.length !== 1 ? 's' : ''}
+                    {sortedTasks.length} task{sortedTasks.length !== 1 ? 's' : ''}
                   </span>
                 </div>
                 {sortedTasks.map((task) => (
@@ -772,7 +772,7 @@ export function StudySession() {
                   onDelete={() => deleteTask(nextTask.id)}
                 />
               </div>
-            ) : !isTimerActive && tasks.length === 0 ? (
+            ) : !isTimerActive && sortedTasks.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -826,7 +826,7 @@ export function StudySession() {
       </AnimatePresence>
 
       {/* ===== BOTTOM ADD TASK ===== */}
-      <div className="sticky bottom-0 p-[clamp(12px,3vw,16px)] bg-gradient-to-t from-background via-background to-transparent pt-[clamp(20px,5vw,32px)]">
+      <div className="mt-auto p-[clamp(12px,3vw,16px)]">
         <button
           onClick={() => setShowAddTask(true)}
           className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm"
@@ -923,10 +923,10 @@ function TaskCard({
               e.stopPropagation();
               onComplete();
             }}
-            className="mt-0.5 w-5 h-5 rounded-full border-2 border-muted-foreground/30 flex-shrink-0 flex items-center justify-center hover:border-primary transition-colors"
+            className="mt-0.5 w-5 h-5 rounded-full border-2 border-muted-foreground/30 flex-shrink-0 flex items-center justify-center hover:border-green-500 hover:bg-green-500/10 active:bg-green-500/20 transition-colors"
             aria-label="Complete task"
           >
-            <Check className="w-3 h-3 text-primary opacity-0 hover:opacity-100" />
+            <Check className="w-3 h-3 text-green-500" />
           </button>
 
           <div className="flex-1 min-w-0">

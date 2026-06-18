@@ -38,3 +38,26 @@ Stage Summary:
 - Fixed 4 bugs causing the client-side exception
 - App builds and compiles cleanly
 
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix everything — task adding, arrow, SSR crashes, overlays
+
+Work Log:
+- Created missing public/manifest.json (was 404-ing)
+- Fixed client-storage.ts: Intl.DateTimeFormat() at module level caused SSR crash — moved to getSettings() client-side
+- Fixed app-store.ts: detectedTimezone called Intl at module init causing hydration mismatch — set to 'UTC' default, detect in loadFromStorage()
+- Fixed LandingPage.tsx: removed broken fetch('/api/settings') call (no API route exists)
+- Fixed StudySession.tsx: removed sticky gradient overlay that blocked clicks on "Add Task" button
+- Fixed StudySession.tsx: task completion checkmark was opacity-0 on touch devices — now always visible (green)
+- Fixed StudySession.tsx: added chevron arrow (ChevronDown) with rotation animation to TaskCard expand/collapse
+- Fixed StudySession.tsx: changed from showing only "Next Task" to showing ALL today's tasks when timer idle
+- Fixed StudySession.tsx: tasks now filter by today's date (scheduledDate === today)
+- Updated task counts to use todaysTasks/sortedTasks instead of all tasks array
+- Final build: clean, no errors
+
+Stage Summary:
+- Fixed 10 bugs across 5 files
+- App builds cleanly with zero compilation errors
+- All SSR hydration issues resolved (safe UTC defaults)
+- Task management now fully functional

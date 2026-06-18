@@ -119,7 +119,7 @@ export interface AppSettings {
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  timezone: 'UTC',
   timeFormat: '24',
   defaultDuration: 30,
   notificationsEnabled: true,
@@ -127,10 +127,22 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export function getSettings(): AppSettings {
-  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
+  if (typeof window === 'undefined') return { ...DEFAULT_SETTINGS };
   try {
     const raw = localStorage.getItem(KEYS.SETTINGS);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    if (raw) {
+      const stored = JSON.parse(raw);
+      // Ensure timezone is always detected if not previously set
+      if (!stored.timezone) {
+        stored.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      }
+      return { ...DEFAULT_SETTINGS, ...stored };
+    }
+    // First launch — detect timezone
+    return {
+      ...DEFAULT_SETTINGS,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

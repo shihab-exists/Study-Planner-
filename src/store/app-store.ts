@@ -85,7 +85,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     const tasks = getTasks();
     const completedTasks = getCompletedTasks();
     const settings = getSettings();
-    set({ tasks, completedTasks, settings });
+    // Detect timezone client-side
+    const detectedTimezone = typeof window !== 'undefined'
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      : 'UTC';
+    set({ tasks, completedTasks, settings, detectedTimezone });
   },
 
   setTasks: (tasks) => {
@@ -150,9 +154,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setBreakTimeRemaining: (breakTimeRemaining) => set({ breakTimeRemaining }),
   setTotalStudied: (totalStudied) => set({ totalStudied }),
 
-  // Timezone
-  detectedTimezone: typeof window !== 'undefined'
-    ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-    : 'UTC',
+  // Timezone — safe default, updated client-side in loadFromStorage
+  detectedTimezone: 'UTC',
   setDetectedTimezone: (detectedTimezone) => set({ detectedTimezone }),
 }));
