@@ -83,7 +83,7 @@ export default function PlannerApp() {
             <div className="flex items-center justify-between px-3 h-10">
               <div className="flex items-center">
                 <button
-                  onClick={() => setCurrentView('landing')}
+                  onClick={() => setCurrentView('planner')}
                   className="w-11 h-11 flex items-center justify-center rounded-full"
                   style={{ background: 'transparent' }}
                   aria-label="Back to planner"
@@ -123,14 +123,11 @@ export default function PlannerApp() {
 
             {/* Row 2: Progress bar */}
             <div className="px-3 py-1">
-              <div className="w-full h-[3px] bg-white/10 rounded-full overflow-hidden flex-shrink-0">
+              <div className="w-full h-[3px] bg-white/10 rounded-full overflow-hidden">
                 <motion.div
-                  className="h-full rounded-full"
-                  style={{ background: 'var(--color-primary)' }}
+                  className="h-full bg-[var(--color-primary)] rounded-full"
                   initial={{ width: '0%' }}
-                  animate={{
-                    width: `${totalCount > 0 ? (completedCount / totalCount) * 100 : 0}%`
-                  }}
+                  animate={{ width: `${progressPercent}%` }}
                   transition={{ duration: 0.4, ease: 'easeOut' }}
                 />
               </div>

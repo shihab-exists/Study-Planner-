@@ -404,9 +404,9 @@ export function StudySession() {
             <div className="rounded-2xl bg-card border shadow-sm p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)] flex-1 flex flex-col min-h-0">
               {/* Current task info + focus toggle */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[clamp(10px,2.5vw,12px)] text-muted-foreground uppercase tracking-wider min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="truncate">{currentTask.title}</span>
+                  <span className="text-sm font-medium leading-snug line-clamp-2">{currentTask.title}</span>
                 </div>
                 <button
                   onClick={() => {
@@ -421,7 +421,7 @@ export function StudySession() {
               </div>
 
               {/* Timer */}
-              <div className="flex flex-col items-center py-[clamp(8px,2vw,16px)]">
+              <div className="flex flex-col items-center justify-center flex-1 min-h-0 py-[clamp(8px,2vw,16px)]">
                 <div className="relative timer-ring">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
                     <circle
@@ -814,17 +814,18 @@ export function StudySession() {
       <div
         className="fixed bottom-0 left-0 right-0 px-4"
         style={{
-          background: 'rgba(0,0,0,0.75)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)',
-          paddingTop: '12px'
+          background: 'rgba(10, 10, 15, 0.85)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderTop: '0.5px solid rgba(255,255,255,0.08)',
+          paddingTop: '12px',
+          paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)'
         }}
       >
         <button
           onClick={() => setShowAddTask(true)}
           className="w-full h-12 rounded-xl font-medium text-[15px] flex items-center justify-center gap-2"
-          style={{ background: 'var(--color-primary)', color: '#fff' }}
+          style={{ background: '#22c55e', color: '#fff' }}
         >
           <Circle className="w-5 h-5" aria-hidden="true" />
           Add task
