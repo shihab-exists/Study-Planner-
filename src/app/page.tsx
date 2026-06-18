@@ -193,21 +193,21 @@ export default function PlannerApp() {
                 onClick={() => setCurrentView('study')}
                 className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border"
                 style={{
-                  background: 'var(--color-primary)',
-                  borderColor: 'var(--color-primary)',
+                  background: '#171717',
+                  borderColor: '#171717',
                 }}
               >
                 <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#fff' }} />
                 <span className="font-mono font-bold text-sm tabular-nums" style={{ color: '#fff' }}>
                   {formatTime(Math.max(0, timeRemaining))}
                 </span>
-                <span className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                <span className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.7)' }}>
                   — {currentTask.title}
                 </span>
                 <div
                   onClick={(e) => { e.stopPropagation(); setTimerStatus(timerStatus === 'studying' ? 'paused' : 'studying'); }}
                   className="w-7 h-7 rounded-full flex items-center justify-center"
-                  style={{ background: 'rgba(255,255,255,0.2)' }}
+                  style={{ background: 'rgba(255,255,255,0.15)' }}
                 >
                   {timerStatus === 'studying' ? (
                     <Pause className="w-3 h-3" style={{ color: '#fff' }} />

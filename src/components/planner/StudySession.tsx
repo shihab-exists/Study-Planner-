@@ -737,8 +737,8 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
             transition={{ duration: 0.2 }}
             className="flex-1 overflow-y-auto px-4 pt-3 pb-[80px]"
           >
-            {/* Timer idle: show ALL tasks */}
-            {!isTimerActive && sortedTasks.length > 0 ? (
+            {/* Show ALL tasks always (planner mode only) */}
+            {sortedTasks.length > 0 ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 px-1">
                   <BookOpen className="w-3 h-3 text-muted-foreground" />
@@ -769,34 +769,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
                   />
                 ))}
               </div>
-            ) : isTimerActive && nextTask ? (
-              /* Timer active: show only Next Task */
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 px-1">
-                  <ArrowRight className="w-3 h-3 text-muted-foreground" />
-                  <span className="text-[clamp(10px,2.5vw,12px)] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Next Task
-                  </span>
-                  <div className="flex-1 h-px bg-border/50" />
-                </div>
-                <TaskCard
-                  key={nextTask.id}
-                  taskId={nextTask.id}
-                  title={nextTask.title}
-                  description={nextTask.description}
-                  scheduledTime={nextTask.scheduledTime}
-                  scheduledDate={nextTask.scheduledDate}
-                  timeFormat={settings?.timeFormat || '24'}
-                  isActive={false}
-                  isStudying={false}
-                  isCompleting={completingId === nextTask.id}
-                  onStart={() => openDurationPicker(nextTask.id)}
-                  onEdit={(data) => updateTask(nextTask.id, data)}
-                  onComplete={() => completeTask(nextTask.id)}
-                  onDelete={() => deleteTask(nextTask.id)}
-                />
-              </div>
-            ) : !isTimerActive && sortedTasks.length === 0 ? (
+            ) : sortedTasks.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -812,16 +785,6 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
               </motion.div>
             ) : null}
 
-            {/* All Tasks link (when timer is active and there's only 1 next task shown) */}
-            {isTimerActive && tasks.length > 2 && (
-              <div className="mt-3 text-center">
-                <button
-                  className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  +{tasks.length - 2} more task{tasks.length - 2 !== 1 ? 's' : ''} in queue
-                </button>
-              </div>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
