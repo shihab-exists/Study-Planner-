@@ -83,7 +83,7 @@ export default function PlannerApp() {
             <div className="flex items-center justify-between px-3 h-10">
               <div className="flex items-center">
                 <button
-                  onClick={() => setCurrentView('planner')}
+                  onClick={() => setCurrentView('landing')}
                   className="w-11 h-11 flex items-center justify-center rounded-full"
                   style={{ background: 'transparent' }}
                   aria-label="Back to planner"

@@ -399,7 +399,7 @@ export function StudySession() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2 flex-1 flex flex-col min-h-0"
+            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-[80px] flex-1 flex flex-col min-h-0"
           >
             <div className="rounded-2xl bg-card border shadow-sm p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)] flex-1 flex flex-col min-h-0">
               {/* Current task info + focus toggle */}
@@ -490,7 +490,7 @@ export function StudySession() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2 flex-1 flex flex-col min-h-0"
+            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-[80px] flex-1 flex flex-col min-h-0"
           >
             <div className="rounded-2xl bg-amber-500/5 border border-amber-500/20 p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)] flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-center gap-2 text-amber-500">
@@ -825,7 +825,7 @@ export function StudySession() {
         <button
           onClick={() => setShowAddTask(true)}
           className="w-full h-12 rounded-xl font-medium text-[15px] flex items-center justify-center gap-2"
-          style={{ background: '#22c55e', color: '#fff' }}
+          style={{ background: '#171717', color: '#fff' }}
         >
           <Circle className="w-5 h-5" aria-hidden="true" />
           Add task
