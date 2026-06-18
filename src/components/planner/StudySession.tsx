@@ -13,6 +13,7 @@ import {
   Clock,
   X,
   Pencil,
+  ChevronDown,
   ArrowRight,
   ArrowLeft,
   Maximize2,
@@ -714,8 +715,39 @@ export function StudySession() {
               </button>
             )}
 
-            {/* Next Task */}
-            {nextTask ? (
+            {/* Timer idle: show ALL tasks */}
+            {!isTimerActive && tasks.length > 0 ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <BookOpen className="w-3 h-3 text-muted-foreground" />
+                  <span className="text-[clamp(10px,2.5vw,12px)] font-semibold text-muted-foreground uppercase tracking-wider">
+                    Today's Tasks
+                  </span>
+                  <div className="flex-1 h-px bg-border/50" />
+                  <span className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground">
+                    {tasks.length} task{tasks.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
+                {sortedTasks.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    taskId={task.id}
+                    title={task.title}
+                    description={task.description}
+                    scheduledTime={task.scheduledTime}
+                    scheduledDate={task.scheduledDate}
+                    timeFormat={settings?.timeFormat || '24'}
+                    isActive={false}
+                    isStudying={false}
+                    onStart={() => openDurationPicker(task.id)}
+                    onEdit={(data) => updateTask(task.id, data)}
+                    onComplete={() => completeTask(task.id)}
+                    onDelete={() => deleteTask(task.id)}
+                  />
+                ))}
+              </div>
+            ) : isTimerActive && nextTask ? (
+              /* Timer active: show only Next Task */
               <div className="space-y-2">
                 <div className="flex items-center gap-2 px-1">
                   <ArrowRight className="w-3 h-3 text-muted-foreground" />
@@ -740,7 +772,7 @@ export function StudySession() {
                   onDelete={() => deleteTask(nextTask.id)}
                 />
               </div>
-            ) : tasks.length === 0 ? (
+            ) : !isTimerActive && tasks.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -912,6 +944,13 @@ function TaskCard({
                     Active
                   </div>
                 )}
+                <motion.div
+                  animate={{ rotate: expanded ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="text-muted-foreground"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </motion.div>
               </div>
             </div>
             <div className="mt-1.5 text-[clamp(11px,2.8vw,12px)] text-muted-foreground font-mono">

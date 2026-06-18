@@ -48,11 +48,6 @@ export function LandingPage() {
     setCurrentView('planner');
     if (settings) {
       setSettings({ ...settings, isFirstLaunch: false });
-      fetch('/api/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...settings, isFirstLaunch: false }),
-      });
     }
   }, [settings, setCurrentView, setSettings]);
 
