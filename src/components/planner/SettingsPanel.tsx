@@ -53,7 +53,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
       >
-        {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -62,22 +61,19 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           onClick={onClose}
         />
 
-        {/* Panel */}
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl z-10 border shadow-xl max-h-[85vh] flex flex-col"
+          className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl z-10 border shadow-xl max-h-[85dvh] flex flex-col"
         >
-          {/* Handle */}
           <div className="sm:hidden flex justify-center pt-3">
             <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
           </div>
 
-          {/* Header */}
-          <div className="flex items-center justify-between p-6 pb-4">
-            <h2 className="text-lg font-semibold">Settings</h2>
+          <div className="flex items-center justify-between p-[clamp(16px,4vw,24px)] pb-3">
+            <h2 className="text-[clamp(16px,4vw,18px)] font-semibold">Settings</h2>
             <button
               onClick={onClose}
               className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
@@ -86,11 +82,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             </button>
           </div>
 
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-5">
+          <div className="flex-1 overflow-y-auto px-[clamp(16px,4vw,24px)] pb-[clamp(16px,4vw,24px)] space-y-5 scrollbar-thin">
             {/* Theme */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-[clamp(13px,3.2vw,14px)] font-medium">
                 {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
                 Appearance
               </div>
@@ -103,7 +98,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                   <button
                     key={opt.value}
                     onClick={() => setTheme(opt.value)}
-                    className={`py-2.5 rounded-xl text-xs font-medium transition-all border ${
+                    className={`py-[clamp(8px,2vw,10px)] rounded-xl text-[clamp(12px,3vw,13px)] font-medium transition-all border ${
                       (theme === opt.value || (opt.value === 'system' && theme === undefined))
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-muted/50 border-border/50 hover:bg-muted'
@@ -117,14 +112,14 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
             {/* Timezone */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-[clamp(13px,3.2vw,14px)] font-medium">
                 <Globe className="w-4 h-4" />
                 Timezone
               </div>
               <select
                 value={settings.timezone}
                 onChange={(e) => updateSetting('timezone', e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                className="w-full px-[clamp(12px,3vw,16px)] py-[clamp(10px,2.5vw,12px)] rounded-xl border bg-background text-[clamp(13px,3.2vw,14px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
               >
                 <option value={detectedTimezone}>
                   {detectedTimezone} (Detected)
@@ -141,7 +136,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
             {/* Time Format */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-[clamp(13px,3.2vw,14px)] font-medium">
                 <Clock className="w-4 h-4" />
                 Time Format
               </div>
@@ -153,7 +148,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                   <button
                     key={opt.value}
                     onClick={() => updateSetting('timeFormat', opt.value)}
-                    className={`py-2.5 rounded-xl text-sm font-medium transition-all border ${
+                    className={`py-[clamp(8px,2vw,10px)] rounded-xl text-[clamp(12px,3vw,13px)] font-medium transition-all border ${
                       settings.timeFormat === opt.value
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-muted/50 border-border/50 hover:bg-muted'
@@ -167,7 +162,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
             {/* Default Study Duration */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-[clamp(13px,3.2vw,14px)] font-medium">
                 <Clock className="w-4 h-4" />
                 Default Study Duration
               </div>
@@ -176,7 +171,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                   <button
                     key={min}
                     onClick={() => updateSetting('defaultDuration', min)}
-                    className={`py-2.5 rounded-xl text-sm font-medium transition-all border ${
+                    className={`py-[clamp(8px,2vw,10px)] rounded-xl text-[clamp(12px,3vw,13px)] font-medium transition-all border ${
                       settings.defaultDuration === min
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-muted/50 border-border/50 hover:bg-muted'
@@ -190,7 +185,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
             {/* Notifications */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium">
+              <div className="flex items-center gap-2 text-[clamp(13px,3.2vw,14px)] font-medium">
                 <Bell className="w-4 h-4" />
                 Notifications
               </div>
@@ -198,13 +193,13 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                 onClick={() =>
                   updateSetting('notificationsEnabled', !settings.notificationsEnabled)
                 }
-                className={`w-full flex items-center justify-between p-4 rounded-xl border transition-all ${
+                className={`w-full flex items-center justify-between p-[clamp(12px,3vw,16px)] rounded-xl border transition-all ${
                   settings.notificationsEnabled
                     ? 'bg-primary/5 border-primary/20'
                     : 'bg-muted/50 border-border/50'
                 }`}
               >
-                <span className="text-sm">
+                <span className="text-[clamp(13px,3.2vw,14px)]">
                   {settings.notificationsEnabled ? 'Enabled' : 'Disabled'}
                 </span>
                 <div
@@ -212,9 +207,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                     settings.notificationsEnabled ? 'bg-primary justify-end' : 'bg-muted-foreground/30 justify-start'
                   }`}
                 >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform mx-0.5`}
-                  />
+                  <div className="w-5 h-5 rounded-full bg-white shadow-sm transition-transform mx-0.5" />
                 </div>
               </button>
             </div>

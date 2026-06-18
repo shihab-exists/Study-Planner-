@@ -20,7 +20,6 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
       >
-        {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -29,24 +28,21 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
           onClick={onClose}
         />
 
-        {/* Panel */}
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl z-10 border shadow-xl max-h-[80vh] flex flex-col"
+          className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl z-10 border shadow-xl max-h-[80dvh] flex flex-col"
         >
-          {/* Handle */}
           <div className="sm:hidden flex justify-center pt-3">
             <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
           </div>
 
-          {/* Header */}
-          <div className="flex items-center justify-between p-6 pb-4">
+          <div className="flex items-center justify-between p-[clamp(16px,4vw,24px)] pb-3">
             <div>
-              <h2 className="text-lg font-semibold">Study History</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <h2 className="text-[clamp(16px,4vw,18px)] font-semibold">Study History</h2>
+              <p className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground mt-0.5">
                 {completedTasks.length} completed task{completedTasks.length !== 1 ? 's' : ''}
               </p>
             </div>
@@ -58,15 +54,14 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
             </button>
           </div>
 
-          {/* Content */}
-          <div className="flex-1 overflow-y-auto px-6 pb-6">
+          <div className="flex-1 overflow-y-auto px-[clamp(16px,4vw,24px)] pb-[clamp(16px,4vw,24px)] scrollbar-thin">
             {completedTasks.length === 0 ? (
               <div className="text-center py-12">
                 <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
                   <Clock className="w-5 h-5 text-muted-foreground" />
                 </div>
-                <p className="text-muted-foreground text-sm">No completed tasks yet</p>
-                <p className="text-muted-foreground/60 text-xs mt-1">
+                <p className="text-muted-foreground text-[clamp(13px,3.2vw,14px)]">No completed tasks yet</p>
+                <p className="text-muted-foreground/60 text-[clamp(11px,2.8vw,12px)] mt-1">
                   Tasks will appear here when you complete them
                 </p>
               </div>
@@ -84,15 +79,15 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
                       <Check className="w-3.5 h-3.5 text-green-500" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm truncate">{task.title}</div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-muted-foreground">
+                      <div className="font-medium text-[clamp(13px,3.2vw,14px)] truncate">{task.title}</div>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <span className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground">
                           {formatCompletedDateTime(task.completedAt)}
                         </span>
                         {task.studyDuration > 0 && (
                           <>
-                            <span className="text-muted-foreground/30">·</span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-muted-foreground/30 hidden sm:inline">·</span>
+                            <span className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground">
                               {formatDuration(task.studyDuration)}
                             </span>
                           </>

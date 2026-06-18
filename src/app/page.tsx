@@ -25,12 +25,10 @@ export default function PlannerApp() {
     setShowAddTask,
   } = useAppStore();
 
-  // Load from localStorage on mount
   useEffect(() => {
     loadFromStorage();
   }, [loadFromStorage]);
 
-  // After loading, check if first launch
   useEffect(() => {
     if (settings === null) return;
     if (!settings.isFirstLaunch) {
@@ -38,7 +36,6 @@ export default function PlannerApp() {
     }
   }, [settings, setCurrentView]);
 
-  // Current time for header (real-time, client-only to avoid hydration mismatch)
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -53,42 +50,41 @@ export default function PlannerApp() {
   );
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-[100dvh] bg-background">
       <AnimatePresence mode="wait">
         {currentView === 'landing' && <LandingPage key="landing" />}
       </AnimatePresence>
 
       {currentView === 'planner' && (
-        <div className="max-w-lg mx-auto">
+        <div className="max-w-[480px] mx-auto">
           {/* Top Navigation */}
           <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border/50">
-            <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center justify-between px-[clamp(12px,3vw,16px)] py-[clamp(10px,2.5vw,12px)]">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowHistory(true)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+                  className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-muted transition-colors active:scale-95"
                   aria-label="History"
                 >
-                  <History className="w-4.5 h-4.5" />
+                  <History className="w-[18px] h-[18px]" />
                 </button>
                 <button
                   onClick={() => setShowSettings(true)}
-                  className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+                  className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-muted transition-colors active:scale-95"
                   aria-label="Settings"
                 >
-                  <Settings className="w-4.5 h-4.5" />
+                  <Settings className="w-[18px] h-[18px]" />
                 </button>
               </div>
 
               <div className="text-center">
-                <h1 className="text-sm font-semibold tracking-tight">Study Planner</h1>
+                <h1 className="text-[clamp(13px,3.2vw,14px)] font-semibold tracking-tight">Study Planner</h1>
                 <div className="flex items-center justify-center gap-1.5 mt-0.5">
                   <Clock className="w-3 h-3 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground tabular-nums" suppressHydrationWarning>{headerTime}</span>
+                  <span className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground tabular-nums" suppressHydrationWarning>{headerTime}</span>
                 </div>
               </div>
 
-              {/* Spacer for symmetry */}
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9" />
                 <div className="w-9 h-9" />
@@ -96,7 +92,6 @@ export default function PlannerApp() {
             </div>
           </header>
 
-          {/* Main Content */}
           <StudySession />
         </div>
       )}

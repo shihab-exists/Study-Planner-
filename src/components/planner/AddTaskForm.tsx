@@ -41,7 +41,6 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
       >
-        {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -50,21 +49,19 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
           onClick={onClose}
         />
 
-        {/* Form Sheet */}
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl p-6 pb-8 sm:pb-6 z-10 border shadow-xl"
+          className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl p-[clamp(16px,4vw,24px)] pb-[clamp(24px,6vw,32px)] sm:pb-6 z-10 border shadow-xl max-h-[90dvh] overflow-y-auto"
         >
-          {/* Handle bar for mobile */}
           <div className="sm:hidden flex justify-center mb-4">
             <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
           </div>
 
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold">New Study Task</h2>
+          <div className="flex items-center justify-between mb-[clamp(16px,4vw,24px)]">
+            <h2 className="text-[clamp(16px,4vw,18px)] font-semibold">New Study Task</h2>
             <button
               onClick={onClose}
               className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
@@ -74,9 +71,8 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Task Title */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
+              <label className="text-[clamp(12px,3vw,14px)] font-medium text-muted-foreground">
                 Task Title
               </label>
               <input
@@ -84,28 +80,26 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Data Structure Revision"
-                className="w-full px-4 py-3 rounded-xl border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-muted-foreground/50"
+                className="w-full px-[clamp(12px,3vw,16px)] py-[clamp(10px,2.5vw,12px)] rounded-xl border bg-background text-[clamp(14px,3.5vw,16px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-muted-foreground/50"
                 autoFocus
                 required
               />
             </div>
 
-            {/* Study Time */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
+              <label className="text-[clamp(12px,3vw,14px)] font-medium text-muted-foreground">
                 Study Time
               </label>
               <input
                 type="time"
                 value={scheduledTime}
                 onChange={(e) => setScheduledTime(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                className="w-full px-[clamp(12px,3vw,16px)] py-[clamp(10px,2.5vw,12px)] rounded-xl border bg-background text-[clamp(14px,3.5vw,16px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
               />
             </div>
 
-            {/* Description (optional) */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
+              <label className="text-[clamp(12px,3vw,14px)] font-medium text-muted-foreground">
                 Description <span className="text-muted-foreground/50">(optional)</span>
               </label>
               <textarea
@@ -113,15 +107,14 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add notes about this study task..."
                 rows={2}
-                className="w-full px-4 py-3 rounded-xl border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
+                className="w-full px-[clamp(12px,3vw,16px)] py-[clamp(10px,2.5vw,12px)] rounded-xl border bg-background text-[clamp(14px,3.5vw,16px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
               />
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={!title.trim()}
-              className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
+              className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
             >
               <Plus className="w-4 h-4" />
               Add Task
