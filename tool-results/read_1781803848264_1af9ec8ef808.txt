@@ -1,0 +1,1070 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import { useCallback, useEffect, useRef, useState } from 'react';
+     4→     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→     5→import {
+     6→     6→  Play,
+     7→     7→  Pause,
+     8→     8→  Coffee,
+     9→     9→  Check,
+    10→    10→  Trash2,
+    11→    11→  BookOpen,
+    12→    12→  Circle,
+    13→    13→  Clock,
+    14→    14→  X,
+    15→    15→  Pencil,
+    16→    16→  ChevronDown,
+    17→    17→  ArrowRight,
+    18→    18→  ArrowLeft,
+    19→    19→  Maximize2,
+    20→    20→  Minimize2,
+    21→    21→} from 'lucide-react';
+    22→    22→import { useAppStore } from '@/store/app-store';
+    23→    23→import { formatTime, formatTimeOfDay, getTodayDateString } from '@/lib/time-utils';
+    24→    24→import { sendNotification, playNotificationSound, updateMediaSession, clearMediaSession } from '@/lib/notifications';
+    25→    25→
+    26→    26→const DURATION_OPTIONS = [
+    27→    27→  { label: '5m', value: 5 },
+    28→    28→  { label: '10m', value: 10 },
+    29→    29→  { label: '15m', value: 15 },
+    30→    30→  { label: '25m', value: 25 },
+    31→    31→  { label: '30m', value: 30 },
+    32→    32→  { label: '45m', value: 45 },
+    33→    33→  { label: '60m', value: 60 },
+    34→    34→  { label: '90m', value: 90 },
+    35→    35→];
+    36→    36→
+    37→    37→const BREAK_OPTIONS = [
+    38→    38→  { label: '3m', value: 3 },
+    39→    39→  { label: '5m', value: 5 },
+    40→    40→  { label: '10m', value: 10 },
+    41→    41→  { label: '15m', value: 15 },
+    42→    42→];
+    43→    43→
+    44→    44→// Study sub-views when timer is running
+    45→    45→type StudyView = 'timer' | 'tasks';
+    46→    46→
+    47→    47→export function StudySession() {
+    48→    48→  const {
+    49→    49→    tasks,
+    50→    50→    settings,
+    51→    51→    timerStatus,
+    52→    52→    currentTaskId,
+    53→    53→    timeRemaining,
+    54→    54→    breakTimeRemaining,
+    55→    55→    totalStudied,
+    56→    56→    setTimerStatus,
+    57→    57→    setCurrentTaskId,
+    58→    58→    setTimeRemaining,
+    59→    59→    setBreakTimeRemaining,
+    60→    60→    setTotalStudied,
+    61→    61→    updateTask,
+    62→    62→    setShowAddTask,
+    63→    63→  } = useAppStore();
+    64→    64→
+    65→    65→  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    66→    66→
+    67→    67→  // Use refs for timer values to avoid stale closures in setInterval
+    68→    68→  const timeRemainingRef = useRef(timeRemaining);
+    69→    69→  const breakTimeRemainingRef = useRef(breakTimeRemaining);
+    70→    70→  const totalStudiedRef = useRef(totalStudied);
+    71→    71→  const timerStatusRef = useRef(timerStatus);
+    72→    72→  const settingsRef = useRef(settings);
+    73→    73→
+    74→    74→  useEffect(() => { timeRemainingRef.current = timeRemaining; }, [timeRemaining]);
+    75→    75→  useEffect(() => { breakTimeRemainingRef.current = breakTimeRemaining; }, [breakTimeRemaining]);
+    76→    76→  useEffect(() => { totalStudiedRef.current = totalStudied; }, [totalStudied]);
+    77→    77→  useEffect(() => { timerStatusRef.current = timerStatus; }, [timerStatus]);
+    78→    78→  useEffect(() => { settingsRef.current = settings; }, [settings]);
+    79→    79→
+    80→    80→  // Duration picker state
+    81→    81→  const [showDurationPicker, setShowDurationPicker] = useState(false);
+    82→    82→  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
+    83→    83→  const [selectedDuration, setSelectedDuration] = useState(settings?.defaultDuration || 30);
+    84→    84→  const [selectedBreakDuration, setSelectedBreakDuration] = useState(5);
+    85→    85→
+    86→    86→  // Break popup state
+    87→    87→  const [showBreakPopup, setShowBreakPopup] = useState(false);
+    88→    88→
+    89→    89→  // Focus mode — auto full-screen when timer running & no next task
+    90→    90→  const [focusMode, setFocusMode] = useState(false);
+    91→    91→
+    92→    92→  // Study sub-view (timer vs tasks) when timer is active
+    93→    93→  const [studyView, setStudyView] = useState<StudyView>('timer');
+    94→    94→
+    95→    95→  const currentTask = tasks.find((t) => t.id === currentTaskId);
+    96→    96→
+    97→    97→  const today = getTodayDateString();
+    98→    98→  const todaysTasks = tasks.filter((t) => t.scheduledDate === today);
+    99→    99→  const sortedTasks = [...todaysTasks].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
+   100→   100→  const nextTask = sortedTasks.find((t) => t.id !== currentTaskId) || null;
+   101→   101→  const isTimerActive = timerStatus === 'studying' || timerStatus === 'paused' ||
+   102→   102→    timerStatus === 'break' || timerStatus === 'breakPaused';
+   103→   103→
+   104→   104→  const clearTimer = useCallback(() => {
+   105→   105→    if (intervalRef.current) {
+   106→   106→      clearInterval(intervalRef.current);
+   107→   107→      intervalRef.current = null;
+   108→   108→    }
+   109→   109→  }, []);
+   110→   110→
+   111→   111→  // Timer tick — uses refs to avoid stale values
+   112→   112→  useEffect(() => {
+   113→   113→    clearTimer();
+   114→   114→
+   115→   115→    if (timerStatus === 'studying') {
+   116→   116→      intervalRef.current = setInterval(() => {
+   117→   117→        const current = timeRemainingRef.current;
+   118→   118→        if (current <= 1) {
+   119→   119→          clearTimer();
+   120→   120→          const newTotal = totalStudiedRef.current + 1;
+   121→   121→          setTotalStudied(newTotal);
+   122→   122→          setTimeRemaining(0);
+   123→   123→          if (settingsRef.current?.notificationsEnabled) {
+   124→   124→            sendNotification(
+   125→   125→              'Session Complete!',
+   126→   126→              'Your study session is done. Take a break.'
+   127→   127→            );
+   128→   128→            playNotificationSound();
+   129→   129→          }
+   130→   130→          setTimerStatus('break');
+   131→   131→          setBreakTimeRemaining(selectedBreakDuration * 60);
+   132→   132→          setShowBreakPopup(true);
+   133→   133→        } else {
+   134→   134→          setTimeRemaining(current - 1);
+   135→   135→        }
+   136→   136→      }, 1000);
+   137→   137→    } else if (timerStatus === 'break') {
+   138→   138→      intervalRef.current = setInterval(() => {
+   139→   139→        const current = breakTimeRemainingRef.current;
+   140→   140→        if (current <= 1) {
+   141→   141→          clearTimer();
+   142→   142→          setBreakTimeRemaining(0);
+   143→   143→          if (settingsRef.current?.notificationsEnabled) {
+   144→   144→            sendNotification('Break Over!', 'Time to get back to studying.');
+   145→   145→            playNotificationSound();
+   146→   146→          }
+   147→   147→          setTimerStatus('paused');
+   148→   148→        } else {
+   149→   149→          setBreakTimeRemaining(current - 1);
+   150→   150→        }
+   151→   151→      }, 1000);
+   152→   152→    }
+   153→   153→
+   154→   154→    return clearTimer;
+   155→   155→  }, [timerStatus, clearTimer, setTimerStatus, setTimeRemaining, setBreakTimeRemaining, setTotalStudied, selectedBreakDuration]);
+   156→   156→
+   157→   157→  // Media Session API — lock screen timer display
+   158→   158→  useEffect(() => {
+   159→   159→    if (!currentTask || !isTimerActive) {
+   160→   160→      clearMediaSession();
+   161→   161→      return;
+   162→   162→    }
+   163→   163→
+   164→   164→    const isBreakTimer = timerStatus === 'break' || timerStatus === 'breakPaused';
+   165→   165→    const isPlaying = timerStatus === 'studying' || timerStatus === 'break';
+   166→   166→
+   167→   167→    updateMediaSession({
+   168→   168→      title: isBreakTimer ? 'Break Time' : currentTask.title,
+   169→   169→      artist: isBreakTimer
+   170→   170→        ? `${formatTime(Math.max(0, breakTimeRemaining))} remaining`
+   171→   171→        : `${formatTime(Math.max(0, timeRemaining))} remaining`,
+   172→   172→      isPlaying,
+   173→   173→      elapsedTime: isBreakTimer
+   174→   174→        ? (selectedBreakDuration * 60 - breakTimeRemaining)
+   175→   175→        : (selectedDuration * 60 - timeRemaining),
+   176→   176→      totalDuration: isBreakTimer
+   177→   177→        ? selectedBreakDuration * 60
+   178→   178→        : selectedDuration * 60,
+   179→   179→    });
+   180→   180→
+   181→   181→    return () => clearMediaSession();
+   182→   182→  }, [isTimerActive, timerStatus, currentTask, timeRemaining, breakTimeRemaining, selectedDuration, selectedBreakDuration]);
+   183→   183→
+   184→   184→  const openDurationPicker = (taskId: string) => {
+   185→   185→    setPendingTaskId(taskId);
+   186→   186→    setSelectedDuration(settings?.defaultDuration || 30);
+   187→   187→    setSelectedBreakDuration(5);
+   188→   188→    setShowDurationPicker(true);
+   189→   189→  };
+   190→   190→
+   191→   191→  const startStudyWithDuration = () => {
+   192→   192→    if (!pendingTaskId) return;
+   193→   193→    setCurrentTaskId(pendingTaskId);
+   194→   194→    setTimeRemaining(selectedDuration * 60);
+   195→   195→    setTotalStudied(0);
+   196→   196→    setTimerStatus('studying');
+   197→   197→    setShowDurationPicker(false);
+   198→   198→    setShowBreakPopup(false);
+   199→   199→    setStudyView('timer');
+   200→   200→    const task = tasks.find((t) => t.id === pendingTaskId);
+   201→   201→    if (task && settings?.notificationsEnabled) {
+   202→   202→      sendNotification('Study Time', `Time to study: ${task.title} (${selectedDuration} min)`);
+   203→   203→    }
+   204→   204→  };
+   205→   205→
+   206→   206→  const pauseStudy = () => {
+   207→   207→    clearTimer();
+   208→   208→    setTimerStatus('paused');
+   209→   209→  };
+   210→   210→
+   211→   211→  const resumeStudy = () => {
+   212→   212→    setTimerStatus('studying');
+   213→   213→  };
+   214→   214→
+   215→   215→  const continueAfterBreak = () => {
+   216→   216→    clearTimer();
+   217→   217→    setShowBreakPopup(false);
+   218→   218→    setTimeRemaining(selectedDuration * 60);
+   219→   219→    setTimerStatus('studying');
+   220→   220→  };
+   221→   221→
+   222→   222→  const stopStudy = () => {
+   223→   223→    clearTimer();
+   224→   224→    setTimerStatus('idle');
+   225→   225→    setCurrentTaskId(null);
+   226→   226→    setTimeRemaining(0);
+   227→   227→    setBreakTimeRemaining(0);
+   228→   228→    setTotalStudied(0);
+   229→   229→    setShowBreakPopup(false);
+   230→   230→    setFocusMode(false);
+   231→   231→    setStudyView('timer');
+   232→   232→  };
+   233→   233→
+   234→   234→  const completeTask = (taskId: string) => {
+   235→   235→    useAppStore.getState().completeTask(taskId, totalStudied);
+   236→   236→    if (currentTaskId === taskId) {
+   237→   237→      stopStudy();
+   238→   238→    }
+   239→   239→  };
+   240→   240→
+   241→   241→  const deleteTask = (taskId: string) => {
+   242→   242→    useAppStore.getState().removeTask(taskId);
+   243→   243→    if (currentTaskId === taskId) {
+   244→   244→      stopStudy();
+   245→   245→    }
+   246→   246→  };
+   247→   247→
+   248→   248→  // Calculate progress
+   249→   249→  const initialStudyDuration = selectedDuration * 60;
+   250→   250→  const progressPercent =
+   251→   251→    timerStatus === 'studying' || timerStatus === 'paused'
+   252→   252→      ? initialStudyDuration > 0 ? ((initialStudyDuration - timeRemaining) / initialStudyDuration) * 100 : 0
+   253→   253→      : timerStatus === 'break' || timerStatus === 'breakPaused'
+   254→   254→        ? selectedBreakDuration > 0 ? ((selectedBreakDuration * 60 - breakTimeRemaining) / (selectedBreakDuration * 60)) * 100 : 0
+   255→   255→        : 0;
+   256→   256→
+   257→   257→  // Auto-enter focus mode when timer running and no next task
+   258→   258→  useEffect(() => {
+   259→   259→    if (isTimerActive && !nextTask && !showBreakPopup && !showDurationPicker) {
+   260→   260→      setFocusMode(true);
+   261→   261→    } else if (nextTask && focusMode) {
+   262→   262→      setFocusMode(false);
+   263→   263→    }
+   264→   264→  }, [isTimerActive, nextTask, focusMode, showBreakPopup, showDurationPicker]);
+   265→   265→
+   266→   266→  // Shared timer rendering (used in both main view and floating)
+   267→   267→  const timerTime = isTimerActive && (timerStatus === 'break' || timerStatus === 'breakPaused')
+   268→   268→    ? formatTime(Math.max(0, breakTimeRemaining))
+   269→   269→    : formatTime(Math.max(0, timeRemaining));
+   270→   270→
+   271→   271→  const isBreak = timerStatus === 'break' || timerStatus === 'breakPaused';
+   272→   272→
+   273→   273→  return (
+   274→   274→    <div className="flex flex-col min-h-[100dvh]">
+   275→   275→      {/* ===== FOCUS MODE — Full Screen Timer ===== */}
+   276→   276→      <AnimatePresence>
+   277→   277→        {focusMode && currentTask && (
+   278→   278→          <motion.div
+   279→   279→            key="focus-mode"
+   280→   280→            initial={{ opacity: 0 }}
+   281→   281→            animate={{ opacity: 1 }}
+   282→   282→            exit={{ opacity: 0 }}
+   283→   283→            className="fixed inset-0 z-30 bg-background flex flex-col items-center justify-center px-6 py-8"
+   284→   284→          >
+   285→   285→            {/* Ambient glow */}
+   286→   286→            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+   287→   287→              <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60vmin] h-[60vmin] rounded-full blur-[80px] ${
+   288→   288→                isBreak ? 'bg-amber-500/8' : 'bg-primary/5'
+   289→   289→              }`} />
+   290→   290→            </div>
+   291→   291→
+   292→   292→            {/* Task label */}
+   293→   293→            <div className="relative flex items-center gap-2 text-muted-foreground mb-3">
+   294→   294→              <BookOpen className="w-4 h-4" />
+   295→   295→              <span className="text-xs uppercase tracking-widest font-semibold">{currentTask.title}</span>
+   296→   296→            </div>
+   297→   297→
+   298→   298→            {/* Timer ring */}
+   299→   299→            <div className="relative timer-ring">
+   300→   300→              <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+   301→   301→                <circle
+   302→   302→                  cx="50"
+   303→   303→                  cy="50"
+   304→   304→                  r="44"
+   305→   305→                  fill="none"
+   306→   306→                  stroke="currentColor"
+   307→   307→                  className="text-muted/30"
+   308→   308→                  strokeWidth="3"
+   309→   309→                />
+   310→   310→                <circle
+   311→   311→                  cx="50"
+   312→   312→                  cy="50"
+   313→   313→                  r="44"
+   314→   314→                  fill="none"
+   315→   315→                  stroke="currentColor"
+   316→   316→                  className={isBreak ? 'text-amber-500' : 'text-primary'}
+   317→   317→                  strokeWidth="3"
+   318→   318→                  strokeLinecap="round"
+   319→   319→                  strokeDasharray={`${2 * Math.PI * 44}`}
+   320→   320→                  strokeDashoffset={`${2 * Math.PI * 44 * (1 - Math.min(progressPercent, 100) / 100)}`}
+   321→   321→                  style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+   322→   322→                />
+   323→   323→              </svg>
+   324→   324→              <div className="absolute inset-0 flex flex-col items-center justify-center">
+   325→   325→                <span className={`font-mono font-bold tracking-tight tabular-nums timer-text ${isBreak ? 'text-amber-500' : ''}`}>
+   326→   326→                  {isBreak ? formatTime(Math.max(0, breakTimeRemaining)) : formatTime(Math.max(0, timeRemaining))}
+   327→   327→                </span>
+   328→   328→                <span className="text-[clamp(10px,2.5vmin,14px)] text-muted-foreground mt-1 uppercase tracking-wider">
+   329→   329→                  {isBreak ? 'Break' : timerStatus === 'paused' ? 'Paused' : 'Remaining'}
+   330→   330→                </span>
+   331→   331→              </div>
+   332→   332→            </div>
+   333→   333→
+   334→   334→            {/* Controls */}
+   335→   335→            <div className="relative flex items-center justify-center gap-4 mt-8">
+   336→   336→              {isBreak ? (
+   337→   337→                <button
+   338→   338→                  onClick={continueAfterBreak}
+   339→   339→                  className="w-16 h-16 rounded-full flex items-center justify-center bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 shadow-xl animate-pulse-ring"
+   340→   340→                  aria-label="Continue Study"
+   341→   341→                >
+   342→   342→                  <Play className="w-7 h-7 ml-0.5" fill="currentColor" />
+   343→   343→                </button>
+   344→   344→              ) : (
+   345→   345→                <>
+   346→   346→                  <button
+   347→   347→                    onClick={timerStatus === 'studying' ? pauseStudy : resumeStudy}
+   348→   348→                    className="w-16 h-16 rounded-full flex items-center justify-center bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 shadow-xl"
+   349→   349→                    aria-label={timerStatus === 'studying' ? 'Pause' : 'Resume'}
+   350→   350→                  >
+   351→   351→                    {timerStatus === 'studying' ? (
+   352→   352→                      <Pause className="w-7 h-7" fill="currentColor" />
+   353→   353→                    ) : (
+   354→   354→                      <Play className="w-7 h-7 ml-0.5" fill="currentColor" />
+   355→   355→                    )}
+   356→   356→                  </button>
+   357→   357→                  <button
+   358→   358→                    onClick={() => completeTask(currentTaskId!)}
+   359→   359→                    className="w-12 h-12 rounded-full flex items-center justify-center bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors"
+   360→   360→                    aria-label="Complete task"
+   361→   361→                  >
+   362→   362→                    <Check className="w-5 h-5" />
+   363→   363→                  </button>
+   364→   364→                </>
+   365→   365→              )}
+   366→   366→            </div>
+   367→   367→
+   368→   368→            {/* Exit focus button */}
+   369→   369→            <button
+   370→   370→              onClick={() => setFocusMode(false)}
+   371→   371→              className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center bg-muted/50 hover:bg-muted transition-colors"
+   372→   372→              aria-label="Exit focus mode"
+   373→   373→            >
+   374→   374→              <Minimize2 className="w-4 h-4" />
+   375→   375→            </button>
+   376→   376→          </motion.div>
+   377→   377→        )}
+   378→   378→      </AnimatePresence>
+   379→   379→
+   380→   380→      {/* ===== MAIN STUDY TIMER (non-focus) ===== */}
+   381→   381→      <AnimatePresence mode="wait">
+   382→   382→        {(timerStatus === 'studying' || timerStatus === 'paused') && currentTask && !focusMode && (
+   383→   383→          <motion.div
+   384→   384→            key="study-timer"
+   385→   385→            initial={{ opacity: 0, y: -20 }}
+   386→   386→            animate={{ opacity: 1, y: 0 }}
+   387→   387→            exit={{ opacity: 0, y: -20 }}
+   388→   388→            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2"
+   389→   389→          >
+   390→   390→            <div className="rounded-2xl bg-card border shadow-sm p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)]">
+   391→   391→              {/* Current task info + focus toggle */}
+   392→   392→              <div className="flex items-center justify-between">
+   393→   393→                <div className="flex items-center gap-2 text-[clamp(10px,2.5vw,12px)] text-muted-foreground uppercase tracking-wider min-w-0">
+   394→   394→                  <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
+   395→   395→                  <span className="truncate">{currentTask.title}</span>
+   396→   396→                </div>
+   397→   397→                <button
+   398→   398→                  onClick={() => setFocusMode(true)}
+   399→   399→                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors flex-shrink-0 ml-2"
+   400→   400→                  aria-label="Enter focus mode"
+   401→   401→                >
+   402→   402→                  <Maximize2 className="w-3.5 h-3.5" />
+   403→   403→                </button>
+   404→   404→              </div>
+   405→   405→
+   406→   406→              {/* Timer */}
+   407→   407→              <div className="flex flex-col items-center py-[clamp(8px,2vw,16px)]">
+   408→   408→                <div className="relative timer-ring">
+   409→   409→                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+   410→   410→                    <circle
+   411→   411→                      cx="50"
+   412→   412→                      cy="50"
+   413→   413→                      r="44"
+   414→   414→                      fill="none"
+   415→   415→                      stroke="currentColor"
+   416→   416→                      className="text-muted/50"
+   417→   417→                      strokeWidth="4"
+   418→   418→                    />
+   419→   419→                    <circle
+   420→   420→                      cx="50"
+   421→   421→                      cy="50"
+   422→   422→                      r="44"
+   423→   423→                      fill="none"
+   424→   424→                      stroke="currentColor"
+   425→   425→                      className="text-primary"
+   426→   426→                      strokeWidth="4"
+   427→   427→                      strokeLinecap="round"
+   428→   428→                      strokeDasharray={`${2 * Math.PI * 44}`}
+   429→   429→                      strokeDashoffset={`${2 * Math.PI * 44 * (1 - Math.min(progressPercent, 100) / 100)}`}
+   430→   430→                      style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+   431→   431→                    />
+   432→   432→                  </svg>
+   433→   433→                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+   434→   434→                    <span className="font-mono font-bold tracking-tight tabular-nums timer-text">
+   435→   435→                      {formatTime(Math.max(0, timeRemaining))}
+   436→   436→                    </span>
+   437→   437→                    <span className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground mt-1">
+   438→   438→                      {timerStatus === 'paused' ? 'PAUSED' : 'REMAINING'}
+   439→   439→                    </span>
+   440→   440→                  </div>
+   441→   441→                </div>
+   442→   442→              </div>
+   443→   443→
+   444→   444→              {/* Controls */}
+   445→   445→              <div className="flex items-center justify-center gap-3">
+   446→   446→                <button
+   447→   447→                  onClick={timerStatus === 'studying' ? pauseStudy : resumeStudy}
+   448→   448→                  className="w-14 h-14 rounded-full flex items-center justify-center bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 shadow-lg"
+   449→   449→                  aria-label={timerStatus === 'studying' ? 'Pause' : 'Resume'}
+   450→   450→                >
+   451→   451→                  {timerStatus === 'studying' ? (
+   452→   452→                    <Pause className="w-6 h-6" fill="currentColor" />
+   453→   453→                  ) : (
+   454→   454→                    <Play className="w-6 h-6 ml-0.5" fill="currentColor" />
+   455→   455→                  )}
+   456→   456→                </button>
+   457→   457→
+   458→   458→                <button
+   459→   459→                  onClick={() => completeTask(currentTaskId!)}
+   460→   460→                  className="w-11 h-11 rounded-full flex items-center justify-center bg-green-500/10 text-green-500 hover:bg-green-500/20 transition-colors"
+   461→   461→                  aria-label="Complete task"
+   462→   462→                >
+   463→   463→                  <Check className="w-4 h-4" />
+   464→   464→                </button>
+   465→   465→              </div>
+   466→   466→            </div>
+   467→   467→          </motion.div>
+   468→   468→        )}
+   469→   469→
+   470→   470→        {(timerStatus === 'break' || timerStatus === 'breakPaused') && !showBreakPopup && (
+   471→   471→          <motion.div
+   472→   472→            key="break-timer"
+   473→   473→            initial={{ opacity: 0, y: -20 }}
+   474→   474→            animate={{ opacity: 1, y: 0 }}
+   475→   475→            exit={{ opacity: 0, y: -20 }}
+   476→   476→            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2"
+   477→   477→          >
+   478→   478→            <div className="rounded-2xl bg-amber-500/5 border border-amber-500/20 p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)]">
+   479→   479→              <div className="flex items-center justify-center gap-2 text-amber-500">
+   480→   480→                <Coffee className="w-4 h-4" />
+   481→   481→                <span className="text-[clamp(10px,2.5vw,12px)] uppercase tracking-wider font-semibold">Break Time</span>
+   482→   482→              </div>
+   483→   483→              <h3 className="text-center text-[clamp(14px,3.5vw,18px)] font-semibold">
+   484→   484→                Take a {selectedBreakDuration} minute rest
+   485→   485→              </h3>
+   486→   486→
+   487→   487→              <div className="flex justify-center py-[clamp(8px,2vw,12px)]">
+   488→   488→                <div className="relative timer-ring-break">
+   489→   489→                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+   490→   490→                    <circle
+   491→   491→                      cx="50"
+   492→   492→                      cy="50"
+   493→   493→                      r="44"
+   494→   494→                      fill="none"
+   495→   495→                      stroke="currentColor"
+   496→   496→                      className="text-amber-500/10"
+   497→   497→                      strokeWidth="4"
+   498→   498→                    />
+   499→   499→                    <circle
+   500→   500→                      cx="50"
+   501→   501→                      cy="50"
+   502→   502→                      r="44"
+   503→   503→                      fill="none"
+   504→   504→                      stroke="currentColor"
+   505→   505→                      className="text-amber-500"
+   506→   506→                      strokeWidth="4"
+   507→   507→                      strokeLinecap="round"
+   508→   508→                      strokeDasharray={`${2 * Math.PI * 44}`}
+   509→   509→                      strokeDashoffset={`${2 * Math.PI * 44 * (1 - Math.min(progressPercent, 100) / 100)}`}
+   510→   510→                      style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+   511→   511→                    />
+   512→   512→                  </svg>
+   513→   513→                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+   514→   514→                    <span className="font-mono font-bold tracking-tight tabular-nums text-amber-500 timer-text-break">
+   515→   515→                      {formatTime(Math.max(0, breakTimeRemaining))}
+   516→   516→                    </span>
+   517→   517→                  </div>
+   518→   518→                </div>
+   519→   519→              </div>
+   520→   520→
+   521→   521→              <button
+   522→   522→                onClick={continueAfterBreak}
+   523→   523→                className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-2"
+   524→   524→              >
+   525→   525→                <Play className="w-4 h-4" fill="currentColor" />
+   526→   526→                Continue Study
+   527→   527→              </button>
+   528→   528→            </div>
+   529→   529→          </motion.div>
+   530→   530→        )}
+   531→   531→      </AnimatePresence>
+   532→   532→
+   533→   533→      {/* ===== BREAK POPUP ===== */}
+   534→   534→      <AnimatePresence>
+   535→   535→        {showBreakPopup && (
+   536→   536→          <motion.div
+   537→   537→            initial={{ opacity: 0 }}
+   538→   538→            animate={{ opacity: 1 }}
+   539→   539→            exit={{ opacity: 0 }}
+   540→   540→            className="fixed inset-0 z-50 flex items-center justify-center"
+   541→   541→          >
+   542→   542→            <motion.div
+   543→   543→              initial={{ opacity: 0 }}
+   544→   544→              animate={{ opacity: 1 }}
+   545→   545→              exit={{ opacity: 0 }}
+   546→   546→              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+   547→   547→            />
+   548→   548→            <motion.div
+   549→   549→              initial={{ scale: 0.85, opacity: 0 }}
+   550→   550→              animate={{ scale: 1, opacity: 1 }}
+   551→   551→              exit={{ scale: 0.85, opacity: 0 }}
+   552→   552→              transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+   553→   553→              className="relative z-10 w-[calc(100%-2rem)] max-w-sm mx-auto rounded-3xl bg-card border shadow-2xl p-[clamp(20px,5vw,32px)] text-center space-y-5"
+   554→   554→            >
+   555→   555→              <motion.div
+   556→   556→                initial={{ scale: 0 }}
+   557→   557→                animate={{ scale: 1 }}
+   558→   558→                transition={{ delay: 0.1, type: 'spring', damping: 15 }}
+   559→   559→                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-500/10 flex items-center justify-center mx-auto"
+   560→   560→              >
+   561→   561→                <Coffee className="w-8 h-8 sm:w-10 sm:h-10 text-amber-500" />
+   562→   562→              </motion.div>
+   563→   563→
+   564→   564→              <div className="space-y-2">
+   565→   565→                <h2 className="text-[clamp(20px,5vw,24px)] font-bold">Break Time!</h2>
+   566→   566→                <p className="text-muted-foreground text-[clamp(12px,3vw,14px)]">
+   567→   567→                  Take a {selectedBreakDuration} minute rest. You deserve it.
+   568→   568→                </p>
+   569→   569→              </div>
+   570→   570→
+   571→   571→              <div className="flex justify-center">
+   572→   572→                <span className="text-[clamp(32px,8vw,48px)] font-mono font-bold tracking-tight tabular-nums text-amber-500">
+   573→   573→                  {formatTime(Math.max(0, breakTimeRemaining))}
+   574→   574→                </span>
+   575→   575→              </div>
+   576→   576→
+   577→   577→              <motion.button
+   578→   578→                whileHover={{ scale: 1.02 }}
+   579→   579→                whileTap={{ scale: 0.98 }}
+   580→   580→                onClick={continueAfterBreak}
+   581→   581→                className="w-full py-3.5 sm:py-4 rounded-2xl bg-primary text-primary-foreground font-bold text-[clamp(14px,3.5vw,16px)] transition-all hover:opacity-90 flex items-center justify-center gap-3 shadow-lg"
+   582→   582→              >
+   583→   583→                <Play className="w-5 h-5" fill="currentColor" />
+   584→   584→                Continue Study
+   585→   585→              </motion.button>
+   586→   586→
+   587→   587→              <button
+   588→   588→                onClick={() => {
+   589→   589→                  setShowBreakPopup(false);
+   590→   590→                  pauseStudy();
+   591→   591→                }}
+   592→   592→                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+   593→   593→              >
+   594→   594→                Pause Instead
+   595→   595→              </button>
+   596→   596→            </motion.div>
+   597→   597→          </motion.div>
+   598→   598→        )}
+   599→   599→      </AnimatePresence>
+   600→   600→
+   601→   601→      {/* ===== DURATION PICKER MODAL ===== */}
+   602→   602→      <AnimatePresence>
+   603→   603→        {showDurationPicker && (
+   604→   604→          <motion.div
+   605→   605→            initial={{ opacity: 0 }}
+   606→   606→            animate={{ opacity: 1 }}
+   607→   607→            exit={{ opacity: 0 }}
+   608→   608→            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+   609→   609→          >
+   610→   610→            <motion.div
+   611→   611→              initial={{ opacity: 0 }}
+   612→   612→              animate={{ opacity: 1 }}
+   613→   613→              exit={{ opacity: 0 }}
+   614→   614→              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+   615→   615→              onClick={() => setShowDurationPicker(false)}
+   616→   616→            />
+   617→   617→            <motion.div
+   618→   618→              initial={{ y: '100%' }}
+   619→   619→              animate={{ y: 0 }}
+   620→   620→              exit={{ y: '100%' }}
+   621→   621→              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+   622→   622→              className="relative w-full max-w-lg bg-card rounded-t-2xl sm:rounded-2xl p-[clamp(16px,4vw,24px)] pb-[clamp(24px,6vw,32px)] sm:pb-6 z-10 border shadow-xl max-h-[90dvh] overflow-y-auto"
+   623→   623→            >
+   624→   624→              <div className="sm:hidden flex justify-center mb-4">
+   625→   625→                <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+   626→   626→              </div>
+   627→   627→
+   628→   628→              <div className="flex items-center justify-between mb-[clamp(16px,4vw,24px)]">
+   629→   629→                <h2 className="text-[clamp(16px,4vw,18px)] font-semibold">Set Study Duration</h2>
+   630→   630→                <button
+   631→   631→                  onClick={() => setShowDurationPicker(false)}
+   632→   632→                  className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+   633→   633→                >
+   634→   634→                  <X className="w-4 h-4" />
+   635→   635→                </button>
+   636→   636→              </div>
+   637→   637→
+   638→   638→              {/* Study Duration */}
+   639→   639→              <div className="space-y-3 mb-[clamp(16px,4vw,24px)]">
+   640→   640→                <div className="flex items-center gap-2 text-[clamp(12px,3vw,14px)] font-medium text-muted-foreground">
+   641→   641→                  <Clock className="w-4 h-4" />
+   642→   642→                  Study Duration
+   643→   643→                </div>
+   644→   644→                <div className="grid grid-cols-4 gap-2">
+   645→   645→                  {DURATION_OPTIONS.map((opt) => (
+   646→   646→                    <button
+   647→   647→                      key={opt.value}
+   648→   648→                      onClick={() => setSelectedDuration(opt.value)}
+   649→   649→                      className={`py-[clamp(8px,2vw,12px)] rounded-xl text-[clamp(12px,3vw,14px)] font-semibold transition-all border ${
+   650→   650→                        selectedDuration === opt.value
+   651→   651→                          ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+   652→   652→                          : 'bg-muted/50 border-border/50 hover:bg-muted'
+   653→   653→                      }`}
+   654→   654→                    >
+   655→   655→                      {opt.label}
+   656→   656→                    </button>
+   657→   657→                  ))}
+   658→   658→                </div>
+   659→   659→              </div>
+   660→   660→
+   661→   661→              {/* Break Duration */}
+   662→   662→              <div className="space-y-3 mb-[clamp(16px,4vw,24px)]">
+   663→   663→                <div className="flex items-center gap-2 text-[clamp(12px,3vw,14px)] font-medium text-muted-foreground">
+   664→   664→                  <Coffee className="w-4 h-4" />
+   665→   665→                  Break Duration
+   666→   666→                </div>
+   667→   667→                <div className="grid grid-cols-4 gap-2">
+   668→   668→                  {BREAK_OPTIONS.map((opt) => (
+   669→   669→                    <button
+   670→   670→                      key={opt.value}
+   671→   671→                      onClick={() => setSelectedBreakDuration(opt.value)}
+   672→   672→                      className={`py-[clamp(8px,2vw,12px)] rounded-xl text-[clamp(12px,3vw,14px)] font-semibold transition-all border ${
+   673→   673→                        selectedBreakDuration === opt.value
+   674→   674→                          ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+   675→   675→                          : 'bg-muted/50 border-border/50 hover:bg-muted'
+   676→   676→                      }`}
+   677→   677→                    >
+   678→   678→                      {opt.label}
+   679→   679→                    </button>
+   680→   680→                  ))}
+   681→   681→                </div>
+   682→   682→              </div>
+   683→   683→
+   684→   684→              <button
+   685→   685→                onClick={startStudyWithDuration}
+   686→   686→                className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm"
+   687→   687→              >
+   688→   688→                <Play className="w-4 h-4" fill="currentColor" />
+   689→   689→                Start {selectedDuration} Min Study Session
+   690→   690→              </button>
+   691→   691→            </motion.div>
+   692→   692→          </motion.div>
+   693→   693→        )}
+   694→   694→      </AnimatePresence>
+   695→   695→
+   696→   696→      {/* ===== TASK LIST (or task management view when timer active) ===== */}
+   697→   697→      <AnimatePresence mode="wait">
+   698→   698→        {!isTimerActive || studyView === 'tasks' ? (
+   699→   699→          <motion.div
+   700→   700→            key="task-view"
+   701→   701→            initial={{ opacity: 0, x: studyView === 'tasks' ? 40 : 0 }}
+   702→   702→            animate={{ opacity: 1, x: 0 }}
+   703→   703→            exit={{ opacity: 0, x: studyView === 'tasks' ? -40 : 0 }}
+   704→   704→            transition={{ duration: 0.2 }}
+   705→   705→            className="flex-1 px-[clamp(12px,3vw,16px)] py-3"
+   706→   706→          >
+   707→   707→            {/* Back button when timer is active and viewing tasks */}
+   708→   708→            {isTimerActive && (
+   709→   709→              <button
+   710→   710→                onClick={() => setStudyView('timer')}
+   711→   711→                className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors mb-3 ml-1"
+   712→   712→              >
+   713→   713→                <ArrowLeft className="w-4 h-4" />
+   714→   714→                <span className="text-[clamp(12px,3vw,14px)] font-medium">Back to Timer</span>
+   715→   715→              </button>
+   716→   716→            )}
+   717→   717→
+   718→   718→            {/* Timer idle: show ALL tasks */}
+   719→   719→            {!isTimerActive && sortedTasks.length > 0 ? (
+   720→   720→              <div className="space-y-3">
+   721→   721→                <div className="flex items-center gap-2 px-1">
+   722→   722→                  <BookOpen className="w-3 h-3 text-muted-foreground" />
+   723→   723→                  <span className="text-[clamp(10px,2.5vw,12px)] font-semibold text-muted-foreground uppercase tracking-wider">
+   724→   724→                    Today's Tasks
+   725→   725→                  </span>
+   726→   726→                  <div className="flex-1 h-px bg-border/50" />
+   727→   727→                  <span className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground">
+   728→   728→                    {sortedTasks.length} task{sortedTasks.length !== 1 ? 's' : ''}
+   729→   729→                  </span>
+   730→   730→                </div>
+   731→   731→                {sortedTasks.map((task) => (
+   732→   732→                  <TaskCard
+   733→   733→                    key={task.id}
+   734→   734→                    taskId={task.id}
+   735→   735→                    title={task.title}
+   736→   736→                    description={task.description}
+   737→   737→                    scheduledTime={task.scheduledTime}
+   738→   738→                    scheduledDate={task.scheduledDate}
+   739→   739→                    timeFormat={settings?.timeFormat || '24'}
+   740→   740→                    isActive={false}
+   741→   741→                    isStudying={false}
+   742→   742→                    onStart={() => openDurationPicker(task.id)}
+   743→   743→                    onEdit={(data) => updateTask(task.id, data)}
+   744→   744→                    onComplete={() => completeTask(task.id)}
+   745→   745→                    onDelete={() => deleteTask(task.id)}
+   746→   746→                  />
+   747→   747→                ))}
+   748→   748→              </div>
+   749→   749→            ) : isTimerActive && nextTask ? (
+   750→   750→              /* Timer active: show only Next Task */
+   751→   751→              <div className="space-y-2">
+   752→   752→                <div className="flex items-center gap-2 px-1">
+   753→   753→                  <ArrowRight className="w-3 h-3 text-muted-foreground" />
+   754→   754→                  <span className="text-[clamp(10px,2.5vw,12px)] font-semibold text-muted-foreground uppercase tracking-wider">
+   755→   755→                    Next Task
+   756→   756→                  </span>
+   757→   757→                  <div className="flex-1 h-px bg-border/50" />
+   758→   758→                </div>
+   759→   759→                <TaskCard
+   760→   760→                  key={nextTask.id}
+   761→   761→                  taskId={nextTask.id}
+   762→   762→                  title={nextTask.title}
+   763→   763→                  description={nextTask.description}
+   764→   764→                  scheduledTime={nextTask.scheduledTime}
+   765→   765→                  scheduledDate={nextTask.scheduledDate}
+   766→   766→                  timeFormat={settings?.timeFormat || '24'}
+   767→   767→                  isActive={false}
+   768→   768→                  isStudying={false}
+   769→   769→                  onStart={() => openDurationPicker(nextTask.id)}
+   770→   770→                  onEdit={(data) => updateTask(nextTask.id, data)}
+   771→   771→                  onComplete={() => completeTask(nextTask.id)}
+   772→   772→                  onDelete={() => deleteTask(nextTask.id)}
+   773→   773→                />
+   774→   774→              </div>
+   775→   775→            ) : !isTimerActive && sortedTasks.length === 0 ? (
+   776→   776→              <motion.div
+   777→   777→                initial={{ opacity: 0, y: 20 }}
+   778→   778→                animate={{ opacity: 1, y: 0 }}
+   779→   779→                className="text-center py-16"
+   780→   780→              >
+   781→   781→                <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+   782→   782→                  <BookOpen className="w-6 h-6 text-muted-foreground" />
+   783→   783→                </div>
+   784→   784→                <h3 className="font-semibold text-[clamp(13px,3.2vw,14px)] mb-1">No study tasks yet</h3>
+   785→   785→                <p className="text-muted-foreground text-[clamp(11px,2.8vw,12px)]">
+   786→   786→                  Add your first task to get started
+   787→   787→                </p>
+   788→   788→              </motion.div>
+   789→   789→            ) : null}
+   790→   790→
+   791→   791→            {/* All Tasks link (when timer is active and there's only 1 next task shown) */}
+   792→   792→            {isTimerActive && tasks.length > 2 && (
+   793→   793→              <div className="mt-3 text-center">
+   794→   794→                <button
+   795→   795→                  className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground hover:text-foreground transition-colors"
+   796→   796→                >
+   797→   797→                  +{tasks.length - 2} more task{tasks.length - 2 !== 1 ? 's' : ''} in queue
+   798→   798→                </button>
+   799→   799→              </div>
+   800→   800→            )}
+   801→   801→          </motion.div>
+   802→   802→        ) : null}
+   803→   803→      </AnimatePresence>
+   804→   804→
+   805→   805→      {/* ===== FLOATING MINI-TIMER (visible when timer active + viewing tasks) ===== */}
+   806→   806→      <AnimatePresence>
+   807→   807→        {isTimerActive && studyView === 'tasks' && currentTask && !focusMode && !showBreakPopup && !showDurationPicker && (
+   808→   808→          <motion.button
+   809→   809→            key="floating-timer"
+   810→   810→            initial={{ scale: 0, opacity: 0 }}
+   811→   811→            animate={{ scale: 1, opacity: 1 }}
+   812→   812→            exit={{ scale: 0, opacity: 0 }}
+   813→   813→            transition={{ type: 'spring', damping: 15, stiffness: 200 }}
+   814→   814→            onClick={() => setStudyView('timer')}
+   815→   815→            className={`fixed bottom-20 right-4 z-40 floating-timer rounded-full flex flex-col items-center justify-center shadow-2xl border-2 transition-all hover:scale-110 active:scale-95 ${
+   816→   816→              isBreak
+   817→   817→                ? 'bg-amber-500 text-white border-amber-400'
+   818→   818→                : 'bg-card text-foreground border-primary/30'
+   819→   819→            }`}
+   820→   820→            aria-label="Return to timer"
+   821→   821→          >
+   822→   822→            <span className="font-mono font-bold tabular-nums">{timerTime}</span>
+   823→   823→            <div className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+   824→   824→          </motion.button>
+   825→   825→        )}
+   826→   826→      </AnimatePresence>
+   827→   827→
+   828→   828→      {/* ===== BOTTOM ADD TASK ===== */}
+   829→   829→      <div className="mt-auto p-[clamp(12px,3vw,16px)]">
+   830→   830→        <button
+   831→   831→          onClick={() => setShowAddTask(true)}
+   832→   832→          className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 active:scale-[0.98] flex items-center justify-center gap-2 shadow-sm"
+   833→   833→        >
+   834→   834→          <Circle className="w-4 h-4" fill="currentColor" />
+   835→   835→          Add Task
+   836→   836→        </button>
+   837→   837→      </div>
+   838→   838→    </div>
+   839→   839→  );
+   840→   840→}
+   841→   841→
+   842→   842→// Task Card Component — click to expand, shows edit/start/delete inside
+   843→   843→function TaskCard({
+   844→   844→  taskId,
+   845→   845→  title,
+   846→   846→  description,
+   847→   847→  scheduledTime,
+   848→   848→  scheduledDate,
+   849→   849→  timeFormat,
+   850→   850→  isActive,
+   851→   851→  isStudying,
+   852→   852→  onStart,
+   853→   853→  onEdit,
+   854→   854→  onComplete,
+   855→   855→  onDelete,
+   856→   856→}: {
+   857→   857→  taskId: string;
+   858→   858→  title: string;
+   859→   859→  description: string | null;
+   860→   860→  scheduledTime: string;
+   861→   861→  scheduledDate: string;
+   862→   862→  timeFormat: string;
+   863→   863→  isActive: boolean;
+   864→   864→  isStudying: boolean;
+   865→   865→  onStart: () => void;
+   866→   866→  onEdit: (data: { title: string; description: string | null; scheduledTime: string; scheduledDate: string }) => void;
+   867→   867→  onComplete: () => void;
+   868→   868→  onDelete: () => void;
+   869→   869→}) {
+   870→   870→  const [expanded, setExpanded] = useState(false);
+   871→   871→  const [editing, setEditing] = useState(false);
+   872→   872→  const [editTitle, setEditTitle] = useState(title);
+   873→   873→  const [editDescription, setEditDescription] = useState(description || '');
+   874→   874→  const [editTime, setEditTime] = useState(scheduledTime);
+   875→   875→
+   876→   876→  useEffect(() => {
+   877→   877→    setEditTitle(title);
+   878→   878→    setEditDescription(description || '');
+   879→   879→    setEditTime(scheduledTime);
+   880→   880→  }, [title, description, scheduledTime]);
+   881→   881→
+   882→   882→  const handleSaveEdit = () => {
+   883→   883→    if (!editTitle.trim()) return;
+   884→   884→    onEdit({
+   885→   885→      title: editTitle.trim(),
+   886→   886→      description: editDescription.trim() || null,
+   887→   887→      scheduledTime: editTime,
+   888→   888→      scheduledDate,
+   889→   889→    });
+   890→   890→    setEditing(false);
+   891→   891→  };
+   892→   892→
+   893→   893→  const handleCancelEdit = () => {
+   894→   894→    setEditTitle(title);
+   895→   895→    setEditDescription(description || '');
+   896→   896→    setEditTime(scheduledTime);
+   897→   897→    setEditing(false);
+   898→   898→  };
+   899→   899→
+   900→   900→  return (
+   901→   901→    <motion.div
+   902→   902→      layout
+   903→   903→      initial={{ opacity: 0, y: 10 }}
+   904→   904→      animate={{ opacity: 1, y: 0 }}
+   905→   905→      exit={{ opacity: 0, x: -100 }}
+   906→   906→      className={`rounded-xl border transition-all cursor-pointer select-none ${
+   907→   907→        expanded
+   908→   908→          ? 'bg-card border-primary/30 shadow-md ring-1 ring-primary/10'
+   909→   909→          : isActive
+   910→   910→            ? 'bg-primary/5 border-primary/20 shadow-sm'
+   911→   911→            : 'bg-card border-border/50 hover:border-border'
+   912→   912→      }`}
+   913→   913→    >
+   914→   914→      <div
+   915→   915→        onClick={() => {
+   916→   916→          if (!editing) setExpanded(!expanded);
+   917→   917→        }}
+   918→   918→        className="p-[clamp(12px,3vw,16px)]"
+   919→   919→      >
+   920→   920→        <div className="flex items-start gap-3">
+   921→   921→          <button
+   922→   922→            onClick={(e) => {
+   923→   923→              e.stopPropagation();
+   924→   924→              onComplete();
+   925→   925→            }}
+   926→   926→            className="mt-0.5 w-5 h-5 rounded-full border-2 border-muted-foreground/30 flex-shrink-0 flex items-center justify-center hover:border-green-500 hover:bg-green-500/10 active:bg-green-500/20 transition-colors"
+   927→   927→            aria-label="Complete task"
+   928→   928→          >
+   929→   929→            <Check className="w-3 h-3 text-green-500" />
+   930→   930→          </button>
+   931→   931→
+   932→   932→          <div className="flex-1 min-w-0">
+   933→   933→            <div className="flex items-start justify-between gap-2">
+   934→   934→              <div className="flex-1 min-w-0">
+   935→   935→                <h4 className="font-medium text-[clamp(13px,3.2vw,14px)] leading-tight truncate">{title}</h4>
+   936→   936→                {description && !expanded && (
+   937→   937→                  <p className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground mt-0.5 line-clamp-1">{description}</p>
+   938→   938→                )}
+   939→   939→              </div>
+   940→   940→              <div className="flex items-center gap-1 flex-shrink-0">
+   941→   941→                {isActive && isStudying && (
+   942→   942→                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
+   943→   943→                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+   944→   944→                    Active
+   945→   945→                  </div>
+   946→   946→                )}
+   947→   947→                <motion.div
+   948→   948→                  animate={{ rotate: expanded ? 180 : 0 }}
+   949→   949→                  transition={{ duration: 0.2 }}
+   950→   950→                  className="text-muted-foreground"
+   951→   951→                >
+   952→   952→                  <ChevronDown className="w-4 h-4" />
+   953→   953→                </motion.div>
+   954→   954→              </div>
+   955→   955→            </div>
+   956→   956→            <div className="mt-1.5 text-[clamp(11px,2.8vw,12px)] text-muted-foreground font-mono">
+   957→   957→              {formatTimeOfDay(scheduledTime, timeFormat)}
+   958→   958→            </div>
+   959→   959→          </div>
+   960→   960→        </div>
+   961→   961→      </div>
+   962→   962→
+   963→   963→      <AnimatePresence>
+   964→   964→        {expanded && !editing && (
+   965→   965→          <motion.div
+   966→   966→            initial={{ height: 0, opacity: 0 }}
+   967→   967→            animate={{ height: 'auto', opacity: 1 }}
+   968→   968→            exit={{ height: 0, opacity: 0 }}
+   969→   969→            transition={{ duration: 0.2 }}
+   970→   970→            className="overflow-hidden"
+   971→   971→          >
+   972→   972→            {description && (
+   973→   973→              <div className="px-[clamp(12px,3vw,16px)] pb-2">
+   974→   974→                <p className="text-[clamp(11px,2.8vw,12px)] text-muted-foreground leading-relaxed">{description}</p>
+   975→   975→              </div>
+   976→   976→            )}
+   977→   977→            <div className="flex items-center gap-2 px-[clamp(12px,3vw,16px)] pb-[clamp(12px,3vw,16px)] pt-1">
+   978→   978→              {!isActive && (
+   979→   979→                <button
+   980→   980→                  onClick={(e) => { e.stopPropagation(); onStart(); setExpanded(false); }}
+   981→   981→                  className="flex-1 py-2.5 rounded-xl bg-primary text-primary-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:opacity-90 active:scale-[0.97] flex items-center justify-center gap-1.5"
+   982→   982→                >
+   983→   983→                  <Play className="w-3.5 h-3.5" fill="currentColor" />
+   984→   984→                  Start Study
+   985→   985→                </button>
+   986→   986→              )}
+   987→   987→              <button
+   988→   988→                onClick={(e) => { e.stopPropagation(); setEditing(true); }}
+   989→   989→                className="flex-1 py-2.5 rounded-xl bg-muted text-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-muted/80 active:scale-[0.97] flex items-center justify-center gap-1.5"
+   990→   990→              >
+   991→   991→                <Pencil className="w-3.5 h-3.5" />
+   992→   992→                Edit
+   993→   993→              </button>
+   994→   994→              <button
+   995→   995→                onClick={(e) => { e.stopPropagation(); onDelete(); setExpanded(false); }}
+   996→   996→                className="py-2.5 px-4 rounded-xl bg-destructive/10 text-destructive text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-destructive/20 active:scale-[0.97] flex items-center justify-center gap-1.5"
+   997→   997→              >
+   998→   998→                <Trash2 className="w-3.5 h-3.5" />
+   999→   999→                Delete
+  1000→  1000→              </button>
+  1001→  1001→            </div>
+  1002→  1002→          </motion.div>
+  1003→  1003→        )}
+  1004→  1004→      </AnimatePresence>
+  1005→  1005→
+  1006→  1006→      <AnimatePresence>
+  1007→  1007→        {expanded && editing && (
+  1008→  1008→          <motion.div
+  1009→  1009→            initial={{ height: 0, opacity: 0 }}
+  1010→  1010→            animate={{ height: 'auto', opacity: 1 }}
+  1011→  1011→            exit={{ height: 0, opacity: 0 }}
+  1012→  1012→            transition={{ duration: 0.2 }}
+  1013→  1013→            className="overflow-hidden"
+  1014→  1014→          >
+  1015→  1015→            <div className="px-[clamp(12px,3vw,16px)] pb-[clamp(12px,3vw,16px)] pt-1 space-y-3 border-t border-border/50">
+  1016→  1016→              <div className="space-y-1">
+  1017→  1017→                <label className="text-[clamp(10px,2.5vw,11px)] font-medium text-muted-foreground uppercase tracking-wider">Title</label>
+  1018→  1018→                <input
+  1019→  1019→                  type="text"
+  1020→  1020→                  value={editTitle}
+  1021→  1021→                  onChange={(e) => setEditTitle(e.target.value)}
+  1022→  1022→                  className="w-full px-3 py-2 rounded-lg border bg-background text-[clamp(13px,3.2vw,14px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+  1023→  1023→                  autoFocus
+  1024→  1024→                  onClick={(e) => e.stopPropagation()}
+  1025→  1025→                />
+  1026→  1026→              </div>
+  1027→  1027→              <div className="space-y-1">
+  1028→  1028→                <label className="text-[clamp(10px,2.5vw,11px)] font-medium text-muted-foreground uppercase tracking-wider">Scheduled Time</label>
+  1029→  1029→                <input
+  1030→  1030→                  type="time"
+  1031→  1031→                  value={editTime}
+  1032→  1032→                  onChange={(e) => setEditTime(e.target.value)}
+  1033→  1033→                  className="w-full px-3 py-2 rounded-lg border bg-background text-[clamp(13px,3.2vw,14px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+  1034→  1034→                  onClick={(e) => e.stopPropagation()}
+  1035→  1035→                />
+  1036→  1036→              </div>
+  1037→  1037→              <div className="space-y-1">
+  1038→  1038→                <label className="text-[clamp(10px,2.5vw,11px)] font-medium text-muted-foreground uppercase tracking-wider">Description</label>
+  1039→  1039→                <textarea
+  1040→  1040→                  value={editDescription}
+  1041→  1041→                  onChange={(e) => setEditDescription(e.target.value)}
+  1042→  1042→                  placeholder="Add notes..."
+  1043→  1043→                  rows={2}
+  1044→  1044→                  className="w-full px-3 py-2 rounded-lg border bg-background text-[clamp(13px,3.2vw,14px)] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none placeholder:text-muted-foreground/50"
+  1045→  1045→                  onClick={(e) => e.stopPropagation()}
+  1046→  1046→                />
+  1047→  1047→              </div>
+  1048→  1048→              <div className="flex gap-2 pt-1">
+  1049→  1049→                <button
+  1050→  1050→                  onClick={(e) => { e.stopPropagation(); handleSaveEdit(); }}
+  1051→  1051→                  disabled={!editTitle.trim()}
+  1052→  1052→                  className="flex-1 py-2 rounded-xl bg-primary text-primary-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+  1053→  1053→                >
+  1054→  1054→                  Save Changes
+  1055→  1055→                </button>
+  1056→  1056→                <button
+  1057→  1057→                  onClick={(e) => { e.stopPropagation(); handleCancelEdit(); }}
+  1058→  1058→                  className="flex-1 py-2 rounded-xl bg-muted text-foreground text-[clamp(11px,2.8vw,12px)] font-semibold transition-all hover:bg-muted/80"
+  1059→  1059→                >
+  1060→  1060→                  Cancel
+  1061→  1061→                </button>
+  1062→  1062→              </div>
+  1063→  1063→            </div>
+  1064→  1064→          </motion.div>
+  1065→  1065→        )}
+  1066→  1066→      </AnimatePresence>
+  1067→  1067→    </motion.div>
+  1068→  1068→  );
+  1069→  1069→}
+  1070→  1070→

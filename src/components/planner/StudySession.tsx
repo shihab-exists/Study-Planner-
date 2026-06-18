@@ -88,6 +88,7 @@ export function StudySession() {
 
   // Focus mode — auto full-screen when timer running & no next task
   const [focusMode, setFocusMode] = useState(false);
+  const userDismissedFocus = useRef(false);
 
   // Study sub-view (timer vs tasks) when timer is active
   const [studyView, setStudyView] = useState<StudyView>('timer');
@@ -229,6 +230,7 @@ export function StudySession() {
     setShowBreakPopup(false);
     setFocusMode(false);
     setStudyView('timer');
+    userDismissedFocus.current = false;
   };
 
   const completeTask = (taskId: string) => {
@@ -255,10 +257,16 @@ export function StudySession() {
         : 0;
 
   // Auto-enter focus mode when timer running and no next task
+  // (but respect manual dismiss — user can re-enter via Maximize2 button)
   useEffect(() => {
-    if (isTimerActive && !nextTask && !showBreakPopup && !showDurationPicker) {
+    if (isTimerActive && !nextTask && !showBreakPopup && !showDurationPicker && !userDismissedFocus.current) {
       setFocusMode(true);
-    } else if (nextTask && focusMode) {
+    }
+    // Reset manual dismiss flag when a new task starts or timer changes
+    if (!isTimerActive || nextTask) {
+      userDismissedFocus.current = false;
+    }
+    if (nextTask && focusMode) {
       setFocusMode(false);
     }
   }, [isTimerActive, nextTask, focusMode, showBreakPopup, showDurationPicker]);
@@ -367,7 +375,10 @@ export function StudySession() {
 
             {/* Exit focus button */}
             <button
-              onClick={() => setFocusMode(false)}
+              onClick={() => {
+                userDismissedFocus.current = true;
+                setFocusMode(false);
+              }}
               className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center bg-muted/50 hover:bg-muted transition-colors"
               aria-label="Exit focus mode"
             >
@@ -395,7 +406,10 @@ export function StudySession() {
                   <span className="truncate">{currentTask.title}</span>
                 </div>
                 <button
-                  onClick={() => setFocusMode(true)}
+                  onClick={() => {
+                    userDismissedFocus.current = false;
+                    setFocusMode(true);
+                  }}
                   className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors flex-shrink-0 ml-2"
                   aria-label="Enter focus mode"
                 >
