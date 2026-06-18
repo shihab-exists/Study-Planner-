@@ -29,7 +29,6 @@ export function sendNotification(title: string, body: string, icon?: string) {
       badge: '/logo.svg',
       tag: 'study-planner',
       requireInteraction: true,
-      renotify: true,
     });
   }
 }
@@ -46,7 +45,7 @@ export function playNotificationSound() {
 
     oscillator.frequency.value = 800;
     oscillator.type = 'sine';
-    gainNode.value = 0.3;
+    gainNode.gain.value = 0.3;
 
     oscillator.start();
     oscillator.stop(audioContext.currentTime + 0.3);

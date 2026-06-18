@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Globe, Bell, Clock, Sun, Moon } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
@@ -15,9 +15,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
-  useState(() => {
+  useEffect(() => {
     setMounted(true);
-  });
+  }, []);
 
   const updateSetting = (key: string, value: unknown) => {
     if (!settings) return;

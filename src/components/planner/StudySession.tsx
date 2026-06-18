@@ -94,6 +94,9 @@ export function StudySession() {
   const currentTask = tasks.find((t) => t.id === currentTaskId);
 
   const sortedTasks = [...tasks].sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
+  const nextTask = sortedTasks.find((t) => t.id !== currentTaskId) || null;
+  const isTimerActive = timerStatus === 'studying' || timerStatus === 'paused' ||
+    timerStatus === 'break' || timerStatus === 'breakPaused';
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current) {
@@ -249,10 +252,6 @@ export function StudySession() {
         : 0;
 
   const today = getTodayDateString();
-  const nextTask = sortedTasks.find((t) => t.id !== currentTaskId) || null;
-
-  const isTimerActive = timerStatus === 'studying' || timerStatus === 'paused' ||
-    timerStatus === 'break' || timerStatus === 'breakPaused';
 
   // Auto-enter focus mode when timer running and no next task
   useEffect(() => {

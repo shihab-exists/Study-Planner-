@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Task, CompletedTask, AppSettings } from '@/lib/client-storage';
+export type { Task, CompletedTask, AppSettings } from '@/lib/client-storage';
 import {
   getTasks,
   saveTasks,
