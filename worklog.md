@@ -97,4 +97,38 @@ Work Log:
 
 Stage Summary:
 - Files changed: `src/app/page.tsx` (FIX 1, FIX 2), `src/components/planner/StudySession.tsx` (FIX 3, FIX 4)
-- Timer logic, task logic, animations, and accent colors untouched
+- Timer logic, task logic, animations, and accent colors untouched---
+Task ID: 1
+Agent: Main Agent
+Task: Add progress bar "X of Y done", fix back button (study→planner), add timer popup with pause button, change add task button to black/white
+
+Work Log:
+- Analyzed two screenshots (ss1.png = Focus Mode/study session, ss2.png = Planner/task list)
+- Identified 3 features to add: progress text, timer popup with pause, study view with back→planner
+- StudySession.tsx: Added `studyMode` prop, `setCurrentView`/`completedTasks` to store destructuring
+- StudySession.tsx: Added `completedCount`/`totalCount` progress computation
+- StudySession.tsx: `startStudyWithDuration` now calls `setCurrentView('study')`
+- StudySession.tsx: `stopStudy` now calls `setCurrentView('planner')`
+- StudySession.tsx: Timer card and break card wrapped with `studyMode &&` condition
+- StudySession.tsx: Task list wrapped with `!studyMode &&` condition
+- StudySession.tsx: Added "X of Y done" progress text in timer card
+- StudySession.tsx: Add task bar wrapped with `!studyMode &&`
+- StudySession.tsx: Added "Mark as complete" fixed bottom bar for study mode
+- StudySession.tsx: TaskCard now passes `isActive={task.id === currentTaskId}` for "Now" badge
+- page.tsx: Added Pause, Play imports; formatTime import; timer state to store destructuring
+- page.tsx: Changed from `useAppStore.getState()` to reactive `timerStatus` from store
+- page.tsx: Restructured to handle both `currentView === 'planner'` and `currentView === 'study'`
+- page.tsx: Added Focus Mode header with back→planner button
+- page.tsx: Added timer popup bar in planner view when timer active (shows time, task name, pause button)
+- page.tsx: StudySession always mounted with `studyMode={currentView === 'study'}`
+- Add task button was already black (#171717) with white text
+- Fixed missing inner card `</div>` that caused build error
+- Build successful
+
+Stage Summary:
+- 3-page flow implemented: Landing → Planner → Study (Focus Mode)
+- Back button on study page goes to planner (not home)
+- Timer popup appears on planner page when session is active
+- "X of Y done" progress text shows in study timer card
+- "Mark as complete" button shows at bottom in study mode
+- Add task button remains black/white

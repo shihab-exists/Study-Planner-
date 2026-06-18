@@ -2,14 +2,14 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { History, Settings, Clock, ArrowLeft } from 'lucide-react';
+import { History, Settings, Clock, ArrowLeft, Pause, Play } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
 import { LandingPage } from '@/components/planner/LandingPage';
 import { StudySession } from '@/components/planner/StudySession';
 import { AddTaskForm } from '@/components/planner/AddTaskForm';
 import { HistoryPanel } from '@/components/planner/HistoryPanel';
 import { SettingsPanel } from '@/components/planner/SettingsPanel';
-import { getTodayDateString, formatTimeOfDay } from '@/lib/time-utils';
+import { getTodayDateString, formatTimeOfDay, formatTime } from '@/lib/time-utils';
 
 export default function PlannerApp() {
   const {
@@ -25,6 +25,10 @@ export default function PlannerApp() {
     setShowHistory,
     setShowSettings,
     setShowAddTask,
+    timeRemaining,
+    currentTaskId,
+    timerStatus,
+    setTimerStatus,
   } = useAppStore();
 
   useEffect(() => {
@@ -62,10 +66,12 @@ export default function PlannerApp() {
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   // Screen indicator dots
-  const timerStatus = useAppStore.getState().timerStatus;
   const isTimerActive = timerStatus === 'studying' || timerStatus === 'paused' ||
     timerStatus === 'break' || timerStatus === 'breakPaused';
   const activeDot = isTimerActive ? 1 : showHistory || showSettings ? 2 : 0;
+
+  // Current task for timer popup
+  const currentTask = tasks.find((t) => t.id === currentTaskId);
 
   return (
     <main className="h-[100dvh] bg-background overflow-hidden" role="application" aria-label="Study Planner App">
@@ -75,9 +81,10 @@ export default function PlannerApp() {
         {currentView === 'landing' && <LandingPage key="landing" />}
       </AnimatePresence>
 
-      {currentView === 'planner' && (
+      {(currentView === 'planner' || currentView === 'study') && (
         <div className="max-w-[480px] mx-auto h-full flex flex-col">
-          {/* Header — flex-shrink-0, compact ≤72px */}
+          {/* ===== PLANNER HEADER ===== */}
+          {currentView === 'planner' && (
           <header className="flex-shrink-0 bg-background/80 backdrop-blur-lg border-b border-border/50" role="banner">
             {/* Row 1: Nav buttons + title + clock — 40px */}
             <div className="flex items-center justify-between px-3 h-10">
@@ -86,7 +93,7 @@ export default function PlannerApp() {
                   onClick={() => setCurrentView('landing')}
                   className="w-11 h-11 flex items-center justify-center rounded-full"
                   style={{ background: 'transparent' }}
-                  aria-label="Back to planner"
+                  aria-label="Back to home"
                 >
                   <ArrowLeft className="w-5 h-5" style={{ color: 'var(--color-text-secondary)' }} aria-hidden="true" />
                 </button>
@@ -148,9 +155,72 @@ export default function PlannerApp() {
               ))}
             </div>
           </header>
+          )}
+
+          {/* ===== STUDY (FOCUS MODE) HEADER ===== */}
+          {currentView === 'study' && (
+          <header className="flex-shrink-0 bg-background/80 backdrop-blur-lg border-b border-border/50" role="banner">
+            <div className="flex items-center justify-between px-3 h-10">
+              <div className="flex items-center">
+                <button
+                  onClick={() => setCurrentView('planner')}
+                  className="w-11 h-11 flex items-center justify-center rounded-full"
+                  style={{ background: 'transparent' }}
+                  aria-label="Back to planner"
+                >
+                  <ArrowLeft className="w-5 h-5" style={{ color: 'var(--color-text-secondary)' }} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="text-center flex items-center gap-1.5">
+                <h1 className="text-[15px] font-semibold tracking-tight leading-none">Focus Mode</h1>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+                <span className="text-[13px] text-muted-foreground tabular-nums font-medium" suppressHydrationWarning aria-live="polite" aria-label={`Current time ${headerTime}`}>
+                  {headerTime}
+                </span>
+              </div>
+            </div>
+          </header>
+          )}
+
+          {/* ===== TIMER POPUP — planner mode, when timer active ===== */}
+          {currentView === 'planner' && isTimerActive && currentTask && (
+            <div className="px-3 pt-2 flex-shrink-0">
+              <button
+                onClick={() => setCurrentView('study')}
+                className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border"
+                style={{
+                  background: 'var(--color-primary)',
+                  borderColor: 'var(--color-primary)',
+                }}
+              >
+                <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#fff' }} />
+                <span className="font-mono font-bold text-sm tabular-nums" style={{ color: '#fff' }}>
+                  {formatTime(Math.max(0, timeRemaining))}
+                </span>
+                <span className="text-xs font-medium" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                  — {currentTask.title}
+                </span>
+                <div
+                  onClick={(e) => { e.stopPropagation(); setTimerStatus(timerStatus === 'studying' ? 'paused' : 'studying'); }}
+                  className="w-7 h-7 rounded-full flex items-center justify-center"
+                  style={{ background: 'rgba(255,255,255,0.2)' }}
+                >
+                  {timerStatus === 'studying' ? (
+                    <Pause className="w-3 h-3" style={{ color: '#fff' }} />
+                  ) : (
+                    <Play className="w-3 h-3 ml-0.5" style={{ color: '#fff' }} />
+                  )}
+                </div>
+              </button>
+            </div>
+          )}
 
           {/* StudySession fills remaining space */}
-          <StudySession />
+          <StudySession studyMode={currentView === 'study'} />
         </div>
       )}
 

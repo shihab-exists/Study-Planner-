@@ -43,7 +43,7 @@ const BREAK_OPTIONS = [
 // Study sub-views when timer is running
 type StudyView = 'timer' | 'tasks';
 
-export function StudySession() {
+export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
   const {
     tasks,
     settings,
@@ -52,6 +52,7 @@ export function StudySession() {
     timeRemaining,
     breakTimeRemaining,
     totalStudied,
+    completedTasks,
     setTimerStatus,
     setCurrentTaskId,
     setTimeRemaining,
@@ -59,6 +60,7 @@ export function StudySession() {
     setTotalStudied,
     updateTask,
     setShowAddTask,
+    setCurrentView,
   } = useAppStore();
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -103,6 +105,13 @@ export function StudySession() {
   const nextTask = sortedTasks.find((t) => t.id !== currentTaskId) || null;
   const isTimerActive = timerStatus === 'studying' || timerStatus === 'paused' ||
     timerStatus === 'break' || timerStatus === 'breakPaused';
+
+  // Task completion progress
+  const todaysCompletedIds = completedTasks
+    .filter((t) => t.completedAt && t.completedAt.startsWith(today))
+    .map((t) => t.id);
+  const completedCount = todaysCompletedIds.length;
+  const totalCount = todaysTasks.length + todaysCompletedIds.length;
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current) {
@@ -200,6 +209,7 @@ export function StudySession() {
     setShowDurationPicker(false);
     setShowBreakPopup(false);
     setStudyView('timer');
+    setCurrentView('study');
     const task = tasks.find((t) => t.id === pendingTaskId);
     if (task && settings?.notificationsEnabled) {
       sendNotification('Study Time', `Time to study: ${task.title} (${selectedDuration} min)`);
@@ -232,6 +242,7 @@ export function StudySession() {
     setShowBreakPopup(false);
     setFocusMode(false);
     setStudyView('timer');
+    setCurrentView('planner');
     userDismissedFocus.current = false;
   };
 
@@ -393,7 +404,7 @@ export function StudySession() {
 
       {/* ===== MAIN STUDY TIMER (non-focus) ===== */}
       <AnimatePresence mode="wait">
-        {(timerStatus === 'studying' || timerStatus === 'paused') && currentTask && !focusMode && (
+        {studyMode && (timerStatus === 'studying' || timerStatus === 'paused') && currentTask && !focusMode && (
           <motion.div
             key="study-timer"
             initial={{ opacity: 0, y: -20 }}
@@ -458,6 +469,11 @@ export function StudySession() {
                 </div>
               </div>
 
+              {/* Progress text */}
+              <div className="text-center text-[clamp(11px,2.8vw,13px)] text-muted-foreground mt-1">
+                {completedCount} of {totalCount} done
+              </div>
+
               {/* Controls */}
               <div className="flex items-center justify-center gap-3">
                 <button
@@ -484,7 +500,7 @@ export function StudySession() {
           </motion.div>
         )}
 
-        {(timerStatus === 'break' || timerStatus === 'breakPaused') && !showBreakPopup && (
+        {studyMode && (timerStatus === 'break' || timerStatus === 'breakPaused') && !showBreakPopup && (
           <motion.div
             key="break-timer"
             initial={{ opacity: 0, y: -20 }}
@@ -710,14 +726,14 @@ export function StudySession() {
         )}
       </AnimatePresence>
 
-      {/* ===== TASK LIST (or task management view when timer active) ===== */}
+      {/* ===== TASK LIST (planner mode only) ===== */}
       <AnimatePresence mode="wait">
-        {!isTimerActive || studyView === 'tasks' ? (
+        {!studyMode && (
           <motion.div
             key="task-view"
-            initial={{ opacity: 0, x: studyView === 'tasks' ? 40 : 0 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: studyView === 'tasks' ? -40 : 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="flex-1 overflow-y-auto px-4 pt-3 pb-[80px]"
           >
@@ -743,8 +759,8 @@ export function StudySession() {
                     scheduledTime={task.scheduledTime}
                     scheduledDate={task.scheduledDate}
                     timeFormat={settings?.timeFormat || '24'}
-                    isActive={false}
-                    isStudying={false}
+                    isActive={task.id === currentTaskId}
+                    isStudying={isTimerActive}
                     isCompleting={completingId === task.id}
                     onStart={() => openDurationPicker(task.id)}
                     onEdit={(data) => updateTask(task.id, data)}
@@ -807,11 +823,11 @@ export function StudySession() {
               </div>
             )}
           </motion.div>
-        ) : null}
+        )}
       </AnimatePresence>
 
-      {/* ===== BOTTOM ADD TASK BAR — fixed, always visible ===== */}
-      <div
+      {/* ===== BOTTOM ADD TASK BAR — fixed, planner mode only ===== */}
+      {!studyMode && <div
         className="fixed bottom-0 left-0 right-0 px-4"
         style={{
           background: 'rgba(10, 10, 15, 0.85)',
@@ -830,7 +846,31 @@ export function StudySession() {
           <Circle className="w-5 h-5" aria-hidden="true" />
           Add task
         </button>
+      </div>}
+
+      {/* ===== MARK AS COMPLETE BAR — study mode only ===== */}
+      {studyMode && currentTask && (timerStatus === 'studying' || timerStatus === 'paused') && (
+      <div
+        className="fixed bottom-0 left-0 right-0 px-4"
+        style={{
+          background: 'rgba(10, 10, 15, 0.85)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderTop: '0.5px solid rgba(255,255,255,0.08)',
+          paddingTop: '12px',
+          paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)'
+        }}
+      >
+        <button
+          onClick={() => completeTask(currentTaskId!)}
+          className="w-full h-12 rounded-xl font-medium text-[15px] flex items-center justify-center gap-2"
+          style={{ background: '#171717', color: '#fff' }}
+        >
+          <Check className="w-5 h-5" aria-hidden="true" />
+          Mark as complete
+        </button>
       </div>
+      )}
     </div>
   );
 }
