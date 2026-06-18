@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model StudyTask {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  scheduledTime String   // Store as HH:mm format
+  scheduledDate String   // Store as YYYY-MM-DD format
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model CompletedTask {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  studyDuration Int     // Duration studied in seconds
+  completedAt DateTime @default(now())
+  scheduledTime String
+  scheduledDate String
+}
+
+model AppSettings {
+  id               String   @id @default(cuid())
+  timezone         String   @default("UTC")
+  timeFormat       String   @default("24") // "12" or "24"
+  defaultDuration  Int      @default(30)  // Default study duration in minutes
+  notificationsEnabled Boolean @default(true)
+  isFirstLaunch    Boolean  @default(true)
+}
