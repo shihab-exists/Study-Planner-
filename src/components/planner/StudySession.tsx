@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
   Pause,
-  RotateCcw,
   Coffee,
   Check,
   Trash2,
@@ -14,6 +13,7 @@ import {
   Clock,
   X,
   Pencil,
+  ArrowRight,
 } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
 import { formatTime, formatTimeOfDay, getTodayDateString } from '@/lib/time-utils';
@@ -212,8 +212,8 @@ export function StudySession() {
         : 0;
 
   const today = getTodayDateString();
-  const todayTasks = sortedTasks.filter((t) => t.scheduledDate === today);
-  const otherTasks = sortedTasks.filter((t) => t.scheduledDate !== today);
+  // Next task = first non-active task sorted by scheduled time
+  const nextTask = sortedTasks.find((t) => t.id !== currentTaskId) || null;
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -273,16 +273,8 @@ export function StudySession() {
                 </div>
               </div>
 
-              {/* Controls */}
+              {/* Controls — only pause/play + complete, no restart */}
               <div className="flex items-center justify-center gap-3">
-                <button
-                  onClick={stopStudy}
-                  className="w-11 h-11 rounded-full flex items-center justify-center bg-muted hover:bg-muted/80 transition-colors"
-                  aria-label="Stop"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-
                 <button
                   onClick={timerStatus === 'studying' ? pauseStudy : resumeStudy}
                   className="w-14 h-14 rounded-full flex items-center justify-center bg-primary text-primary-foreground hover:opacity-90 transition-all active:scale-95 shadow-lg"
@@ -541,65 +533,34 @@ export function StudySession() {
         )}
       </AnimatePresence>
 
-      {/* Task List */}
-      <div className="flex-1 px-4 py-3 space-y-3">
-        {todayTasks.length > 0 && (
+      {/* Next Task — only one card, hidden when no tasks */}
+      <div className="flex-1 px-4 py-3">
+        {nextTask ? (
           <div className="space-y-2">
             <div className="flex items-center gap-2 px-1">
+              <ArrowRight className="w-3 h-3 text-muted-foreground" />
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Today&apos;s Tasks
+                Next Task
               </span>
               <div className="flex-1 h-px bg-border/50" />
             </div>
-            {todayTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                taskId={task.id}
-                title={task.title}
-                description={task.description}
-                scheduledTime={task.scheduledTime}
-                scheduledDate={task.scheduledDate}
-                timeFormat={settings?.timeFormat || '24'}
-                isActive={currentTaskId === task.id}
-                isStudying={timerStatus === 'studying' || timerStatus === 'paused'}
-                onStart={() => openDurationPicker(task.id)}
-                onEdit={(data) => updateTask(task.id, data)}
-                onComplete={() => completeTask(task.id)}
-                onDelete={() => deleteTask(task.id)}
-              />
-            ))}
+            <TaskCard
+              key={nextTask.id}
+              taskId={nextTask.id}
+              title={nextTask.title}
+              description={nextTask.description}
+              scheduledTime={nextTask.scheduledTime}
+              scheduledDate={nextTask.scheduledDate}
+              timeFormat={settings?.timeFormat || '24'}
+              isActive={false}
+              isStudying={false}
+              onStart={() => openDurationPicker(nextTask.id)}
+              onEdit={(data) => updateTask(nextTask.id, data)}
+              onComplete={() => completeTask(nextTask.id)}
+              onDelete={() => deleteTask(nextTask.id)}
+            />
           </div>
-        )}
-
-        {otherTasks.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 px-1">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Upcoming
-              </span>
-              <div className="flex-1 h-px bg-border/50" />
-            </div>
-            {otherTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                taskId={task.id}
-                title={task.title}
-                description={task.description}
-                scheduledTime={task.scheduledTime}
-                scheduledDate={task.scheduledDate}
-                timeFormat={settings?.timeFormat || '24'}
-                isActive={currentTaskId === task.id}
-                isStudying={timerStatus === 'studying' || timerStatus === 'paused'}
-                onStart={() => openDurationPicker(task.id)}
-                onEdit={(data) => updateTask(task.id, data)}
-                onComplete={() => completeTask(task.id)}
-                onDelete={() => deleteTask(task.id)}
-              />
-            ))}
-          </div>
-        )}
-
-        {tasks.length === 0 && (
+        ) : tasks.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -613,7 +574,7 @@ export function StudySession() {
               Add your first task to get started
             </p>
           </motion.div>
-        )}
+        ) : null}
       </div>
 
       {/* Bottom Action */}
