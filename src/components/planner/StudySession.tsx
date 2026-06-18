@@ -127,56 +127,56 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
 
   // Initialize Web Worker once (persists across timer starts/stops)
   useEffect(() => {
-    workerRef.current = createTimerWorker();
+    const worker = createTimerWorker();
+    if (worker) {
+      workerRef.current = worker;
 
-    workerRef.current.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.type === 'tick') {
-        // Worker sends remaining seconds — update store
-        const status = timerStatusRef.current;
-        if (status === 'studying') {
-          setTimeRemaining(msg.remaining);
-        } else if (status === 'break') {
-          setBreakTimeRemaining(msg.remaining);
-        }
-      } else if (msg.type === 'complete') {
-        // Timer completed while possibly in background
-        const status = timerStatusRef.current;
-        if (status === 'studying') {
-          const newTotal = totalStudiedRef.current + 1;
-          setTotalStudied(newTotal);
-          setTimeRemaining(0);
-          setStudyEndTime(null);
-          if (settingsRef.current?.notificationsEnabled) {
-            sendNotification(
-              'Session Complete!',
-              'Your study session is done. Take a break.'
-            );
-            playNotificationSound();
+      worker.onmessage = (e) => {
+        const msg = e.data;
+        if (msg.type === 'tick') {
+          const status = timerStatusRef.current;
+          if (status === 'studying') {
+            setTimeRemaining(msg.remaining);
+          } else if (status === 'break') {
+            setBreakTimeRemaining(msg.remaining);
           }
-          const breakDur = selectedBreakDurationRef.current;
-          const breakEnd = Date.now() + breakDur * 60 * 1000;
-          setTimerStatus('break');
-          setBreakTimeRemaining(breakDur * 60);
-          setBreakEndTime(breakEnd);
-          // Start break in worker
-          workerRef.current?.postMessage({ type: 'start', endTime: breakEnd });
-        } else if (status === 'break') {
-          setBreakTimeRemaining(0);
-          setBreakEndTime(null);
-          if (settingsRef.current?.notificationsEnabled) {
-            sendNotification('Break Over!', 'Time to get back to studying.');
-            playNotificationSound();
+        } else if (msg.type === 'complete') {
+          const status = timerStatusRef.current;
+          if (status === 'studying') {
+            const newTotal = totalStudiedRef.current + 1;
+            setTotalStudied(newTotal);
+            setTimeRemaining(0);
+            setStudyEndTime(null);
+            if (settingsRef.current?.notificationsEnabled) {
+              sendNotification('Session Complete!', 'Your study session is done. Take a break.');
+              playNotificationSound();
+            }
+            const breakDur = selectedBreakDurationRef.current;
+            const breakEnd = Date.now() + breakDur * 60 * 1000;
+            setTimerStatus('break');
+            setBreakTimeRemaining(breakDur * 60);
+            setBreakEndTime(breakEnd);
+            setShowBreakPopup(true);
+            workerRef.current?.postMessage({ type: 'start', endTime: breakEnd });
+          } else if (status === 'break') {
+            setBreakTimeRemaining(0);
+            setBreakEndTime(null);
+            if (settingsRef.current?.notificationsEnabled) {
+              sendNotification('Break Over!', 'Time to get back to studying.');
+              playNotificationSound();
+            }
+            setTimerStatus('paused');
           }
-          setTimerStatus('paused');
         }
-      }
-    };
+      };
+    }
 
     return () => {
-      workerRef.current?.postMessage({ type: 'stop' });
-      workerRef.current?.terminate();
-      workerRef.current = null;
+      if (workerRef.current) {
+        workerRef.current.postMessage({ type: 'stop' });
+        workerRef.current.terminate();
+        workerRef.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -235,6 +235,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
           setTimerStatus('break');
           setBreakTimeRemaining(breakDur * 60);
           setBreakEndTime(breakEnd);
+          setShowBreakPopup(true);
           workerRef.current?.postMessage({ type: 'start', endTime: breakEnd });
         } else {
           setTimeRemaining(remaining);
