@@ -23,6 +23,19 @@ export function LandingPage() {
     return () => clearInterval(timer);
   }, []);
 
+  const formattedTime = currentTime.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  const formattedDate = currentTime.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   const handleNotificationRequest = useCallback(async () => {
     const granted = await requestNotificationPermission();
     setNotificationGranted(granted);
@@ -43,19 +56,6 @@ export function LandingPage() {
     }
   }, [settings, setCurrentView, setSettings]);
 
-  const formattedTime = currentTime.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-
-  const formattedDate = currentTime.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -71,7 +71,9 @@ export function LandingPage() {
           transition={{ delay: 0.1 }}
           className="space-y-2"
         >
-          <h1 className="text-3xl font-bold tracking-tight">{greeting}</h1>
+          <h1 className="text-3xl font-bold tracking-tight" suppressHydrationWarning>
+            {greeting}
+          </h1>
           <p className="text-muted-foreground text-sm">Welcome to Study Planner</p>
         </motion.div>
 
@@ -86,10 +88,10 @@ export function LandingPage() {
             <Clock className="w-4 h-4" />
             <span className="text-xs uppercase tracking-wider">Current Time</span>
           </div>
-          <div className="text-5xl font-mono font-bold tracking-tight tabular-nums">
+          <div className="text-5xl font-mono font-bold tracking-tight tabular-nums" suppressHydrationWarning>
             {formattedTime}
           </div>
-          <div className="text-muted-foreground text-sm">{formattedDate}</div>
+          <div className="text-muted-foreground text-sm" suppressHydrationWarning>{formattedDate}</div>
         </motion.div>
 
         {/* Timezone Info */}

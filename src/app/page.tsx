@@ -75,7 +75,7 @@ export default function PlannerApp() {
     }
   }, [currentView, loadTasks]);
 
-  // Current time for header (real-time)
+  // Current time for header (real-time, client-only to avoid hydration mismatch)
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -121,7 +121,7 @@ export default function PlannerApp() {
                 <h1 className="text-sm font-semibold tracking-tight">Study Planner</h1>
                 <div className="flex items-center justify-center gap-1.5 mt-0.5">
                   <Clock className="w-3 h-3 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground tabular-nums">{headerTime}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums" suppressHydrationWarning>{headerTime}</span>
                 </div>
               </div>
 
