@@ -11,42 +11,26 @@ interface AddTaskFormProps {
 }
 
 export function AddTaskForm({ onClose }: AddTaskFormProps) {
-  const { setTasks, tasks } = useAppStore();
+  const { addTask } = useAppStore();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [scheduledTime, setScheduledTime] = useState('20:00');
   const [scheduledDate] = useState(getTodayDateString());
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    setIsSubmitting(true);
-    try {
-      const res = await fetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim() || null,
-          scheduledTime,
-          scheduledDate,
-        }),
-      });
+    addTask({
+      title: title.trim(),
+      description: description.trim() || null,
+      scheduledTime,
+      scheduledDate,
+    });
 
-      if (res.ok) {
-        const newTask = await res.json();
-        setTasks([...tasks, newTask]);
-        setTitle('');
-        setDescription('');
-        onClose();
-      }
-    } catch {
-      // Handle error silently
-    } finally {
-      setIsSubmitting(false);
-    }
+    setTitle('');
+    setDescription('');
+    onClose();
   };
 
   return (
@@ -136,17 +120,11 @@ export function AddTaskForm({ onClose }: AddTaskFormProps) {
             {/* Submit */}
             <button
               type="submit"
-              disabled={!title.trim() || isSubmitting}
+              disabled={!title.trim()}
               className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
             >
-              {isSubmitting ? (
-                <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-              ) : (
-                <>
-                  <Plus className="w-4 h-4" />
-                  Add Task
-                </>
-              )}
+              <Plus className="w-4 h-4" />
+              Add Task
             </button>
           </form>
         </motion.div>

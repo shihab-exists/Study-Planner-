@@ -18,62 +18,25 @@ export default function PlannerApp() {
     showSettings,
     showAddTask,
     settings,
-    setSettings,
-    setTasks,
-    setCompletedTasks,
+    setCurrentView,
+    loadFromStorage,
     setShowHistory,
     setShowSettings,
     setShowAddTask,
-    setCurrentView,
   } = useAppStore();
 
-  // Load settings on mount
+  // Load from localStorage on mount
   useEffect(() => {
-    const init = async () => {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          setSettings(data);
+    loadFromStorage();
+  }, [loadFromStorage]);
 
-          // If not first launch, go directly to planner
-          if (!data.isFirstLaunch) {
-            setCurrentView('planner');
-          }
-        }
-      } catch {
-        // Fallback
-        setCurrentView('planner');
-      }
-    };
-    init();
-  }, [setSettings, setCurrentView]);
-
-  // Load tasks on mount and when view changes
-  const loadTasks = useCallback(async () => {
-    try {
-      const [tasksRes, historyRes] = await Promise.all([
-        fetch('/api/tasks'),
-        fetch('/api/history'),
-      ]);
-      if (tasksRes.ok) {
-        const tasksData = await tasksRes.json();
-        setTasks(tasksData);
-      }
-      if (historyRes.ok) {
-        const historyData = await historyRes.json();
-        setCompletedTasks(historyData);
-      }
-    } catch {
-      // Handle error silently
-    }
-  }, [setTasks, setCompletedTasks]);
-
+  // After loading, check if first launch
   useEffect(() => {
-    if (currentView === 'planner') {
-      loadTasks();
+    if (settings === null) return;
+    if (!settings.isFirstLaunch) {
+      setCurrentView('planner');
     }
-  }, [currentView, loadTasks]);
+  }, [settings, setCurrentView]);
 
   // Current time for header (real-time, client-only to avoid hydration mismatch)
   const [now, setNow] = useState(new Date());
@@ -81,7 +44,7 @@ export default function PlannerApp() {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const todayStr = getTodayDateString();
+
   const timeFormat = settings?.timeFormat || '24';
 
   const headerTime = formatTimeOfDay(

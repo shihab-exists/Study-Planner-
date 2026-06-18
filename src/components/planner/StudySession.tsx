@@ -187,43 +187,17 @@ export function StudySession() {
     setShowBreakPopup(false);
   };
 
-  const completeTask = async (taskId: string) => {
-    try {
-      const res = await fetch(`/api/tasks/${taskId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isCompleted: true, studyDuration: totalStudied }),
-      });
-
-      if (res.ok) {
-        const newTasks = tasks.filter((t) => t.id !== taskId);
-        setTasks(newTasks);
-
-        const histRes = await fetch('/api/history');
-        if (histRes.ok) {
-          const history = await histRes.json();
-          setCompletedTasks(history);
-        }
-
-        if (currentTaskId === taskId) {
-          stopStudy();
-        }
-      }
-    } catch {
-      // Handle error
+  const completeTask = (taskId: string) => {
+    useAppStore.getState().completeTask(taskId, totalStudied);
+    if (currentTaskId === taskId) {
+      stopStudy();
     }
   };
 
-  const deleteTask = async (taskId: string) => {
-    try {
-      await fetch(`/api/tasks/${taskId}`, { method: 'DELETE' });
-      const newTasks = tasks.filter((t) => t.id !== taskId);
-      setTasks(newTasks);
-      if (currentTaskId === taskId) {
-        stopStudy();
-      }
-    } catch {
-      // Handle error
+  const deleteTask = (taskId: string) => {
+    useAppStore.getState().removeTask(taskId);
+    if (currentTaskId === taskId) {
+      stopStudy();
     }
   };
 

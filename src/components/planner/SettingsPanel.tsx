@@ -19,19 +19,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
     setMounted(true);
   });
 
-  const updateSetting = async (key: string, value: unknown) => {
+  const updateSetting = (key: string, value: unknown) => {
     if (!settings) return;
     const newSettings = { ...settings, [key]: value };
     setSettings(newSettings);
-    try {
-      await fetch('/api/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newSettings),
-      });
-    } catch {
-      // Silently handle
-    }
   };
 
   const commonTimezones = [

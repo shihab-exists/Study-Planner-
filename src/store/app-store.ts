@@ -1,35 +1,16 @@
 import { create } from 'zustand';
-
-// Types
-export interface StudyTask {
-  id: string;
-  title: string;
-  description: string | null;
-  scheduledTime: string;
-  scheduledDate: string;
-  isCompleted: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CompletedTask {
-  id: string;
-  title: string;
-  description: string | null;
-  studyDuration: number;
-  completedAt: string;
-  scheduledTime: string;
-  scheduledDate: string;
-}
-
-export interface AppSettings {
-  id: string;
-  timezone: string;
-  timeFormat: string;
-  defaultDuration: number;
-  notificationsEnabled: boolean;
-  isFirstLaunch: boolean;
-}
+import type { Task, CompletedTask, AppSettings } from '@/lib/client-storage';
+import {
+  getTasks,
+  saveTasks,
+  addTask as storageAddTask,
+  deleteTask as storageDeleteTask,
+  getCompletedTasks,
+  saveCompletedTasks,
+  addCompletedTask as storageAddCompleted,
+  getSettings,
+  saveSettings,
+} from '@/lib/client-storage';
 
 // App views
 export type AppView = 'landing' | 'planner' | 'study';
@@ -51,12 +32,16 @@ export interface AppState {
   setShowAddTask: (v: boolean) => void;
 
   // Data
-  tasks: StudyTask[];
+  tasks: Task[];
   completedTasks: CompletedTask[];
   settings: AppSettings | null;
-  setTasks: (tasks: StudyTask[]) => void;
+  loadFromStorage: () => void;
+  setTasks: (tasks: Task[]) => void;
   setCompletedTasks: (tasks: CompletedTask[]) => void;
   setSettings: (settings: AppSettings) => void;
+  addTask: (data: { title: string; description: string | null; scheduledTime: string; scheduledDate: string }) => void;
+  removeTask: (id: string) => void;
+  completeTask: (id: string, studyDuration: number) => void;
 
   // Timer
   timerStatus: TimerStatus;
@@ -75,7 +60,7 @@ export interface AppState {
   setDetectedTimezone: (tz: string) => void;
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   // View management
   currentView: 'landing',
   setCurrentView: (currentView) => set({ currentView }),
@@ -92,9 +77,56 @@ export const useAppStore = create<AppState>((set) => ({
   tasks: [],
   completedTasks: [],
   settings: null,
-  setTasks: (tasks) => set({ tasks }),
-  setCompletedTasks: (completedTasks) => set({ completedTasks }),
-  setSettings: (settings) => set({ settings }),
+
+  loadFromStorage: () => {
+    const tasks = getTasks();
+    const completedTasks = getCompletedTasks();
+    const settings = getSettings();
+    set({ tasks, completedTasks, settings });
+  },
+
+  setTasks: (tasks) => {
+    set({ tasks });
+    saveTasks(tasks);
+  },
+
+  setCompletedTasks: (completedTasks) => {
+    set({ completedTasks });
+    saveCompletedTasks(completedTasks);
+  },
+
+  setSettings: (settings) => {
+    set({ settings });
+    saveSettings(settings);
+  },
+
+  addTask: (data) => {
+    const newTask = storageAddTask(data);
+    set({ tasks: [...get().tasks, newTask] });
+  },
+
+  removeTask: (id) => {
+    storageDeleteTask(id);
+    set({ tasks: get().tasks.filter((t) => t.id !== id) });
+  },
+
+  completeTask: (id, studyDuration) => {
+    const task = get().tasks.find((t) => t.id === id);
+    if (task) {
+      storageAddCompleted({
+        title: task.title,
+        description: task.description,
+        studyDuration,
+        scheduledTime: task.scheduledTime,
+        scheduledDate: task.scheduledDate,
+      });
+      storageDeleteTask(id);
+      set({
+        tasks: get().tasks.filter((t) => t.id !== id),
+        completedTasks: getCompletedTasks(),
+      });
+    }
+  },
 
   // Timer
   timerStatus: 'idle',
@@ -109,6 +141,8 @@ export const useAppStore = create<AppState>((set) => ({
   setTotalStudied: (totalStudied) => set({ totalStudied }),
 
   // Timezone
-  detectedTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  detectedTimezone: typeof window !== 'undefined'
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    : 'UTC',
   setDetectedTimezone: (detectedTimezone) => set({ detectedTimezone }),
 }));
