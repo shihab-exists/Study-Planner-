@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { History, Settings, Clock } from 'lucide-react';
+import { History, Settings, Clock, ArrowLeft } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
 import { LandingPage } from '@/components/planner/LandingPage';
 import { StudySession } from '@/components/planner/StudySession';
@@ -83,6 +83,14 @@ export default function PlannerApp() {
             <div className="flex items-center justify-between px-3 h-10">
               <div className="flex items-center">
                 <button
+                  onClick={() => setCurrentView('landing')}
+                  className="w-11 h-11 flex items-center justify-center rounded-full"
+                  style={{ background: 'transparent' }}
+                  aria-label="Back to planner"
+                >
+                  <ArrowLeft className="w-5 h-5" style={{ color: 'var(--color-text-secondary)' }} aria-hidden="true" />
+                </button>
+                <button
                   onClick={() => setShowHistory(true)}
                   className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
                   aria-label="View study history"
@@ -110,38 +118,37 @@ export default function PlannerApp() {
               </div>
 
               {/* Spacer to balance layout */}
-              <div className="w-[84px]" />
+              <div className="w-[120px]" />
             </div>
 
-            {/* Row 2: Progress bar + dots — 20px */}
-            <div className="flex items-center gap-2 px-3 h-5">
-              {/* Thin progress bar — 3px, no labels */}
-              {totalCount > 0 && (
-                <div className="flex-1 h-[3px] rounded-full bg-muted/70 overflow-hidden" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} aria-label={`Daily progress: ${progressPercent}%`}>
-                  <motion.div
-                    className="h-full rounded-full bg-green-500"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${progressPercent}%` }}
-                    transition={{ type: 'spring', damping: 20, stiffness: 100, delay: 0.3 }}
-                  />
-                </div>
-              )}
-              {!totalCount && <div className="flex-1" />}
-
-              {/* Navigation dots — 5px */}
-              <div className="flex items-center gap-1" role="navigation" aria-label="Screen indicator">
-                {[0, 1, 2].map((dot) => (
-                  <div
-                    key={dot}
-                    className={`rounded-full transition-all duration-300 ${
-                      activeDot === dot
-                        ? 'w-3.5 h-[5px] bg-foreground'
-                        : 'w-[5px] h-[5px] bg-muted-foreground/20'
-                    }`}
-                    aria-current={activeDot === dot ? 'true' : undefined}
-                  />
-                ))}
+            {/* Row 2: Progress bar */}
+            <div className="px-3 py-1">
+              <div className="w-full h-[3px] bg-white/10 rounded-full overflow-hidden flex-shrink-0">
+                <motion.div
+                  className="h-full rounded-full"
+                  style={{ background: 'var(--color-primary)' }}
+                  initial={{ width: '0%' }}
+                  animate={{
+                    width: `${totalCount > 0 ? (completedCount / totalCount) * 100 : 0}%`
+                  }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                />
               </div>
+            </div>
+
+            {/* Row 3: Navigation dots — 5px */}
+            <div className="flex items-center justify-center gap-1 px-3 pb-1" role="navigation" aria-label="Screen indicator">
+              {[0, 1, 2].map((dot) => (
+                <div
+                  key={dot}
+                  className={`rounded-full transition-all duration-300 ${
+                    activeDot === dot
+                      ? 'w-3.5 h-[5px] bg-foreground'
+                      : 'w-[5px] h-[5px] bg-muted-foreground/20'
+                  }`}
+                  aria-current={activeDot === dot ? 'true' : undefined}
+                />
+              ))}
             </div>
           </header>
 

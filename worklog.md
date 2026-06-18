@@ -81,3 +81,20 @@ Stage Summary:
 - Removed: back arrow button, floating mini timer overlay, unused imports/variables
 - Fixed: task list bottom padding (pb-[80px]), Add Task fixed bottom bar with backdrop blur
 - No colors, accents, animations, or logic were modified
+---
+Task ID: 4
+Agent: Main Agent
+Task: Fix 4 layout issues — progress bar, back button, timer card size, add task bar color
+
+Work Log:
+- FIX 1: Replaced progress bar in page.tsx header with user spec — full-width `bg-white/10` track, `var(--color-primary)` fill, `duration: 0.4 easeOut` animation, always renders (not conditional)
+- FIX 2: Added back button (ArrowLeft icon, transparent bg, `var(--color-text-secondary)` color) to page.tsx header left side, calls `setCurrentView('landing')` — timer keeps running since StudySession isn't unmounted
+- FIX 3: Added `flex-1 flex flex-col min-h-0` to both study timer and break timer card wrappers in StudySession.tsx so they fill space between header and add task bar
+- FIX 4: Changed Add Task bar background from `bg-[var(--color-card)]/80 backdrop-blur-md` to inline `rgba(0,0,0,0.75)` with `backdrop-filter: blur(12px)` and webkit prefix
+- Updated header spacer from w-[84px] to w-[120px] to balance 3 buttons on left
+- Separated progress bar and nav dots into Row 2 and Row 3 of header (bar full width, dots centered below)
+- Build passes clean, zero errors
+
+Stage Summary:
+- Files changed: `src/app/page.tsx` (FIX 1, FIX 2), `src/components/planner/StudySession.tsx` (FIX 3, FIX 4)
+- Timer logic, task logic, animations, and accent colors untouched

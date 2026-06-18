@@ -399,9 +399,9 @@ export function StudySession() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2"
+            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2 flex-1 flex flex-col min-h-0"
           >
-            <div className="rounded-2xl bg-card border shadow-sm p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)]">
+            <div className="rounded-2xl bg-card border shadow-sm p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)] flex-1 flex flex-col min-h-0">
               {/* Current task info + focus toggle */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[clamp(10px,2.5vw,12px)] text-muted-foreground uppercase tracking-wider min-w-0">
@@ -490,9 +490,9 @@ export function StudySession() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2"
+            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-2 flex-1 flex flex-col min-h-0"
           >
-            <div className="rounded-2xl bg-amber-500/5 border border-amber-500/20 p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)]">
+            <div className="rounded-2xl bg-amber-500/5 border border-amber-500/20 p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)] flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-center gap-2 text-amber-500">
                 <Coffee className="w-4 h-4" />
                 <span className="text-[clamp(10px,2.5vw,12px)] uppercase tracking-wider font-semibold">Break Time</span>
@@ -812,8 +812,14 @@ export function StudySession() {
 
       {/* ===== BOTTOM ADD TASK BAR — fixed, always visible ===== */}
       <div
-        className="fixed bottom-0 left-0 right-0 px-4 bg-[var(--color-card)]/80 backdrop-blur-md"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)', paddingTop: '12px' }}
+        className="fixed bottom-0 left-0 right-0 px-4"
+        style={{
+          background: 'rgba(0,0,0,0.75)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)',
+          paddingTop: '12px'
+        }}
       >
         <button
           onClick={() => setShowAddTask(true)}
