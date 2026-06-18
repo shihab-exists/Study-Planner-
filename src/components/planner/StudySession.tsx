@@ -955,7 +955,12 @@ function TaskCard({
             {isActive && isStudying && (
               <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold">
                 <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                Active
+                In Progress
+              </div>
+            )}
+            {isActive && !isStudying && (
+              <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-semibold">
+                Pending
               </div>
             )}
             <motion.div
