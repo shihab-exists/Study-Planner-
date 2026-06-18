@@ -288,7 +288,7 @@ export function StudySession() {
   const isBreak = timerStatus === 'break' || timerStatus === 'breakPaused';
 
   return (
-    <div className="flex flex-col min-h-[100dvh]">
+    <div className="flex flex-col h-[calc(100dvh)]">
       {/* ===== FOCUS MODE — Full Screen Timer ===== */}
       <AnimatePresence>
         {focusMode && currentTask && (
@@ -725,7 +725,7 @@ export function StudySession() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: studyView === 'tasks' ? -40 : 0 }}
             transition={{ duration: 0.2 }}
-            className="flex-1 px-[clamp(12px,3vw,16px)] py-3"
+            className="flex-1 overflow-y-auto px-[clamp(12px,3vw,16px)] py-3"
           >
             {/* Back button when timer is active and viewing tasks */}
             {isTimerActive && (
@@ -740,7 +740,7 @@ export function StudySession() {
 
             {/* Timer idle: show ALL tasks */}
             {!isTimerActive && sortedTasks.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div className="flex items-center gap-2 px-1">
                   <BookOpen className="w-3 h-3 text-muted-foreground" />
                   <span className="text-[clamp(10px,2.5vw,12px)] font-semibold text-muted-foreground uppercase tracking-wider">
@@ -850,11 +850,11 @@ export function StudySession() {
         )}
       </AnimatePresence>
 
-      {/* ===== BOTTOM ADD TASK ===== */}
-      <div className="mt-auto p-[clamp(12px,3vw,16px)]">
+      {/* ===== BOTTOM ADD TASK — always visible, pinned to bottom ===== */}
+      <div className="flex-shrink-0 px-[clamp(10px,2.5vw,14px)] pb-[clamp(10px,2.5vw,14px)]" style={{ paddingBottom: 'max(clamp(10px, 2.5vw, 14px), env(safe-area-inset-bottom))' }}>
         <button
           onClick={() => setShowAddTask(true)}
-          className="w-full min-h-[48px] rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 flex items-center justify-center gap-2 shadow-sm"
+          className="w-full min-h-[44px] rounded-xl bg-primary text-primary-foreground font-semibold text-[clamp(13px,3vw,14px)] transition-all hover:opacity-90 flex items-center justify-center gap-2 shadow-sm"
           aria-label="Add new study task"
         >
           <Circle className="w-4 h-4" fill="currentColor" aria-hidden="true" />

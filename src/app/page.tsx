@@ -79,28 +79,28 @@ export default function PlannerApp() {
         <div className="max-w-[480px] mx-auto">
           {/* Top Navigation */}
           <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border/50" role="banner">
-            <div className="flex items-center justify-between px-4 py-3">
-              <div className="flex items-center gap-1">
+            <div className="flex items-center justify-between px-3 py-2">
+              <div className="flex items-center gap-0.5">
                 <button
                   onClick={() => setShowHistory(true)}
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+                  className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center hover:bg-muted transition-colors"
                   aria-label="View study history"
                 >
-                  <History className="w-[18px] h-[18px]" aria-hidden="true" />
+                  <History className="w-[17px] h-[17px]" aria-hidden="true" />
                 </button>
                 <button
                   onClick={() => setShowSettings(true)}
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:bg-muted transition-colors"
+                  className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center hover:bg-muted transition-colors"
                   aria-label="Open settings"
                 >
-                  <Settings className="w-[18px] h-[18px]" aria-hidden="true" />
+                  <Settings className="w-[17px] h-[17px]" aria-hidden="true" />
                 </button>
               </div>
 
               <div className="text-center">
-                <h1 className="text-[clamp(13px,3.2vw,15px)] font-semibold tracking-tight">Study Planner</h1>
-                <div className="flex items-center justify-center gap-1.5 mt-0.5">
-                  <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+                <h1 className="text-[clamp(13px,3.2vw,15px)] font-semibold tracking-tight leading-tight">Study Planner</h1>
+                <div className="flex items-center justify-center gap-1">
+                  <Clock className="w-2.5 h-2.5 text-muted-foreground" aria-hidden="true" />
                   <span className="text-[clamp(10px,2.5vw,12px)] text-muted-foreground tabular-nums" suppressHydrationWarning aria-live="polite" aria-label={`Current time ${headerTime}`}>
                     {headerTime}
                   </span>
@@ -108,27 +108,27 @@ export default function PlannerApp() {
               </div>
 
               {/* Spacer to balance layout */}
-              <div className="flex items-center gap-1">
-                <div className="w-[44px] h-[44px]" />
-                <div className="w-[44px] h-[44px]" />
+              <div className="flex items-center gap-0.5">
+                <div className="w-[40px] h-[40px]" />
+                <div className="w-[40px] h-[40px]" />
               </div>
             </div>
 
             {/* Daily Progress Bar */}
             {totalCount > 0 && (
-              <div className="px-4 pb-2.5" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} aria-label={`Daily progress: ${progressPercent}% complete`}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500" aria-hidden="true" />
-                    <span className="text-[clamp(10px,2.5vw,12px)] font-medium text-muted-foreground">
+              <div className="px-3 pb-1.5" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100} aria-label={`Daily progress: ${progressPercent}% complete`}>
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3 text-green-500" aria-hidden="true" />
+                    <span className="text-[clamp(10px,2.5vw,11px)] font-medium text-muted-foreground">
                       {completedCount}/{totalCount} done
                     </span>
                   </div>
-                  <span className="text-[clamp(10px,2.5vw,12px)] font-semibold tabular-nums" style={{ color: progressPercent === 100 ? 'var(--color-green-500)' : undefined }}>
+                  <span className="text-[clamp(10px,2.5vw,11px)] font-semibold tabular-nums" style={{ color: progressPercent === 100 ? 'var(--color-green-500)' : undefined }}>
                     {progressPercent}%
                   </span>
                 </div>
-                <div className="h-1.5 rounded-full bg-muted/70 overflow-hidden">
+                <div className="h-1 rounded-full bg-muted/70 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-green-500"
                     initial={{ width: 0 }}
@@ -140,14 +140,14 @@ export default function PlannerApp() {
             )}
 
             {/* Navigation Indicator Dots */}
-            <div className="flex items-center justify-center gap-1.5 pb-2" role="navigation" aria-label="Screen navigation indicator">
+            <div className="flex items-center justify-center gap-1 pb-1" role="navigation" aria-label="Screen navigation indicator">
               {[0, 1, 2].map((dot) => (
                 <div
                   key={dot}
                   className={`rounded-full transition-all duration-300 ${
                     activeDot === dot
-                      ? 'w-5 h-1.5 bg-foreground'
-                      : 'w-1.5 h-1.5 bg-muted-foreground/25'
+                      ? 'w-4 h-1 bg-foreground'
+                      : 'w-1 h-1 bg-muted-foreground/25'
                   }`}
                   aria-current={activeDot === dot ? 'true' : undefined}
                 />
