@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { History, Settings, Clock, ArrowLeft, Pause, Play } from 'lucide-react';
+import { History, Settings, Clock, ArrowLeft, Pause, Play, Maximize2, Minimize2 } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
 import { LandingPage } from '@/components/planner/LandingPage';
 import { StudySession } from '@/components/planner/StudySession';
@@ -51,6 +51,9 @@ export default function PlannerApp() {
   }, []);
 
   const timeFormat = settings?.timeFormat || '24';
+
+  // Fullscreen focus mode toggle — hides header when active in study view
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const headerTime = formatTimeOfDay(
     `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`,
@@ -132,13 +135,18 @@ export default function PlannerApp() {
 
             {/* Row 2: Progress bar */}
             <div className="px-3 py-1">
-              <div className="w-full h-[3px] bg-white/10 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full bg-[var(--color-primary)] rounded-full"
-                  initial={{ width: '0%' }}
-                  animate={{ width: `${progressPercent}%` }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                />
+              <div className="flex items-center gap-2 w-full">
+                <div className="flex-1 h-[3px] bg-white/10 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-[var(--color-primary)] rounded-full"
+                    initial={{ width: '0%' }}
+                    animate={{ width: `${progressPercent}%` }}
+                    transition={{ duration: 0.4, ease: 'easeOut' }}
+                  />
+                </div>
+                <span className="text-[11px] text-white/40 tabular-nums min-w-[32px] text-right flex-shrink-0">
+                  {progressPercent}%
+                </span>
               </div>
             </div>
 
@@ -160,7 +168,7 @@ export default function PlannerApp() {
           )}
 
           {/* ===== STUDY (FOCUS MODE) HEADER ===== */}
-          {currentView === 'study' && (
+          {currentView === 'study' && !isFullscreen && (
           <header className="flex-shrink-0 bg-background/95 border-b border-border/50" role="banner">
             <div className="flex items-center justify-between px-3 h-10">
               <div className="flex items-center">
@@ -234,7 +242,7 @@ export default function PlannerApp() {
           )}
 
           {/* StudySession fills remaining space */}
-          <StudySession studyMode={currentView === 'study'} />
+          <StudySession studyMode={currentView === 'study'} isFullscreen={isFullscreen} onFullscreenChange={setIsFullscreen} />
         </div>
       )}
 
