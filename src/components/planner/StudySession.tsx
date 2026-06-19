@@ -458,18 +458,8 @@ export function StudySession({ studyMode = false, isFullscreen = false, onFullsc
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-[80px] flex-1 flex flex-col min-h-0 relative"
+            className="px-[clamp(12px,3vw,16px)] pt-[clamp(12px,3vw,16px)] pb-[80px] flex-1 flex flex-col min-h-0"
           >
-            {/* Floating minimize button — fullscreen mode only */}
-            {isFullscreen && (
-              <button
-                onClick={() => onFullscreenChange?.(false)}
-                className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full flex items-center justify-center bg-muted/60 hover:bg-muted transition-colors"
-                aria-label="Exit fullscreen focus mode"
-              >
-                <Minimize2 className="w-3.5 h-3.5" />
-              </button>
-            )}
             <div className="rounded-2xl bg-card border shadow-sm p-[clamp(16px,4vw,20px)] space-y-[clamp(12px,3vw,16px)] flex-1 flex flex-col min-h-0">
               {/* Current task info + focus toggle */}
               <div className="flex items-center justify-between">

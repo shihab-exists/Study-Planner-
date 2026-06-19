@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { History, Settings, Clock, ArrowLeft, Pause, Play, Maximize2, Minimize2 } from 'lucide-react';
+import { History, Settings, Clock, ArrowLeft, Pause, Play } from 'lucide-react';
 import { useAppStore } from '@/store/app-store';
 import { LandingPage } from '@/components/planner/LandingPage';
 import { StudySession } from '@/components/planner/StudySession';
@@ -54,6 +54,13 @@ export default function PlannerApp() {
 
   // Fullscreen focus mode toggle — hides header when active in study view
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Reset fullscreen when leaving study view
+  useEffect(() => {
+    if (currentView !== 'study') {
+      setIsFullscreen(false);
+    }
+  }, [currentView]);
 
   const headerTime = formatTimeOfDay(
     `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`,
