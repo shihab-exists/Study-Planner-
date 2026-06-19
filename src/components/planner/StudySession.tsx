@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play,
@@ -45,28 +45,26 @@ const BREAK_OPTIONS = [
 type StudyView = 'timer' | 'tasks';
 
 export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
-  const {
-    tasks,
-    settings,
-    timerStatus,
-    currentTaskId,
-    timeRemaining,
-    breakTimeRemaining,
-    totalStudied,
-    completedTasks,
-    studyEndTime,
-    breakEndTime,
-    setTimerStatus,
-    setCurrentTaskId,
-    setTimeRemaining,
-    setBreakTimeRemaining,
-    setTotalStudied,
-    updateTask,
-    setShowAddTask,
-    setCurrentView,
-    setStudyEndTime,
-    setBreakEndTime,
-  } = useAppStore();
+  const tasks = useAppStore((s) => s.tasks);
+  const settings = useAppStore((s) => s.settings);
+  const timerStatus = useAppStore((s) => s.timerStatus);
+  const currentTaskId = useAppStore((s) => s.currentTaskId);
+  const timeRemaining = useAppStore((s) => s.timeRemaining);
+  const breakTimeRemaining = useAppStore((s) => s.breakTimeRemaining);
+  const totalStudied = useAppStore((s) => s.totalStudied);
+  const completedTasks = useAppStore((s) => s.completedTasks);
+  const studyEndTime = useAppStore((s) => s.studyEndTime);
+  const breakEndTime = useAppStore((s) => s.breakEndTime);
+  const setTimerStatus = useAppStore((s) => s.setTimerStatus);
+  const setCurrentTaskId = useAppStore((s) => s.setCurrentTaskId);
+  const setTimeRemaining = useAppStore((s) => s.setTimeRemaining);
+  const setBreakTimeRemaining = useAppStore((s) => s.setBreakTimeRemaining);
+  const setTotalStudied = useAppStore((s) => s.setTotalStudied);
+  const updateTask = useAppStore((s) => s.updateTask);
+  const setShowAddTask = useAppStore((s) => s.setShowAddTask);
+  const setCurrentView = useAppStore((s) => s.setCurrentView);
+  const setStudyEndTime = useAppStore((s) => s.setStudyEndTime);
+  const setBreakEndTime = useAppStore((s) => s.setBreakEndTime);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -390,7 +388,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
                   strokeLinecap="round"
                   strokeDasharray={`${2 * Math.PI * 44}`}
                   strokeDashoffset={`${2 * Math.PI * 44 * (1 - Math.min(progressPercent, 100) / 100)}`}
-                  style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                  style={{ transition: 'stroke-dashoffset 0.5s ease', willChange: 'stroke-dashoffset' }}
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -505,7 +503,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
                       strokeLinecap="round"
                       strokeDasharray={`${2 * Math.PI * 44}`}
                       strokeDashoffset={`${2 * Math.PI * 44 * (1 - Math.min(progressPercent, 100) / 100)}`}
-                      style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                      style={{ transition: 'stroke-dashoffset 0.5s ease', willChange: 'stroke-dashoffset' }}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -590,7 +588,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
                       strokeLinecap="round"
                       strokeDasharray={`${2 * Math.PI * 44}`}
                       strokeDashoffset={`${2 * Math.PI * 44 * (1 - Math.min(progressPercent, 100) / 100)}`}
-                      style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                      style={{ transition: 'stroke-dashoffset 0.5s ease', willChange: 'stroke-dashoffset' }}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -626,7 +624,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+              className="absolute inset-0 bg-black/60"
             />
             <motion.div
               initial={{ scale: 0.85, opacity: 0 }}
@@ -694,7 +692,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/50"
               onClick={() => setShowDurationPicker(false)}
             />
             <motion.div
@@ -843,9 +841,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
       {!studyMode && <div
         className="fixed bottom-0 left-0 right-0 px-4"
         style={{
-          background: 'rgba(10, 10, 15, 0.85)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
+          background: 'rgba(10, 10, 15, 0.95)',
           borderTop: '0.5px solid rgba(255,255,255,0.08)',
           paddingTop: '12px',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)'
@@ -866,9 +862,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
       <div
         className="fixed bottom-0 left-0 right-0 px-4"
         style={{
-          background: 'rgba(10, 10, 15, 0.85)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
+          background: 'rgba(10, 10, 15, 0.95)',
           borderTop: '0.5px solid rgba(255,255,255,0.08)',
           paddingTop: '12px',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)'
@@ -889,7 +883,7 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
 }
 
 // Task Card Component — click to expand, shows edit/start/delete inside
-function TaskCard({
+const TaskCard = memo(function TaskCard({
   taskId,
   title,
   description,
@@ -950,7 +944,6 @@ function TaskCard({
 
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: -100 }}
@@ -1133,4 +1126,4 @@ function TaskCard({
       </AnimatePresence>
     </motion.div>
   );
-}
+});

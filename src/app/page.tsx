@@ -12,28 +12,26 @@ import { SettingsPanel } from '@/components/planner/SettingsPanel';
 import { getTodayDateString, formatTimeOfDay, formatTime } from '@/lib/time-utils';
 
 export default function PlannerApp() {
-  const {
-    currentView,
-    showHistory,
-    showSettings,
-    showAddTask,
-    settings,
-    tasks,
-    completedTasks,
-    setCurrentView,
-    loadFromStorage,
-    setShowHistory,
-    setShowSettings,
-    setShowAddTask,
-    timeRemaining,
-    currentTaskId,
-    timerStatus,
-    setTimerStatus,
-    studyEndTime,
-    setStudyEndTime,
-    breakEndTime,
-    setBreakEndTime,
-  } = useAppStore();
+  const currentView = useAppStore((s) => s.currentView);
+  const showHistory = useAppStore((s) => s.showHistory);
+  const showSettings = useAppStore((s) => s.showSettings);
+  const showAddTask = useAppStore((s) => s.showAddTask);
+  const settings = useAppStore((s) => s.settings);
+  const tasks = useAppStore((s) => s.tasks);
+  const completedTasks = useAppStore((s) => s.completedTasks);
+  const setCurrentView = useAppStore((s) => s.setCurrentView);
+  const loadFromStorage = useAppStore((s) => s.loadFromStorage);
+  const setShowHistory = useAppStore((s) => s.setShowHistory);
+  const setShowSettings = useAppStore((s) => s.setShowSettings);
+  const setShowAddTask = useAppStore((s) => s.setShowAddTask);
+  const timeRemaining = useAppStore((s) => s.timeRemaining);
+  const currentTaskId = useAppStore((s) => s.currentTaskId);
+  const timerStatus = useAppStore((s) => s.timerStatus);
+  const setTimerStatus = useAppStore((s) => s.setTimerStatus);
+  const studyEndTime = useAppStore((s) => s.studyEndTime);
+  const setStudyEndTime = useAppStore((s) => s.setStudyEndTime);
+  const breakEndTime = useAppStore((s) => s.breakEndTime);
+  const setBreakEndTime = useAppStore((s) => s.setBreakEndTime);
 
   useEffect(() => {
     loadFromStorage();
@@ -89,7 +87,7 @@ export default function PlannerApp() {
         <div className="max-w-[480px] mx-auto h-full flex flex-col">
           {/* ===== PLANNER HEADER ===== */}
           {currentView === 'planner' && (
-          <header className="flex-shrink-0 bg-background/80 backdrop-blur-lg border-b border-border/50" role="banner">
+          <header className="flex-shrink-0 bg-background/95 border-b border-border/50" role="banner">
             {/* Row 1: Nav buttons + title + clock — 40px */}
             <div className="flex items-center justify-between px-3 h-10">
               <div className="flex items-center">
@@ -163,7 +161,7 @@ export default function PlannerApp() {
 
           {/* ===== STUDY (FOCUS MODE) HEADER ===== */}
           {currentView === 'study' && (
-          <header className="flex-shrink-0 bg-background/80 backdrop-blur-lg border-b border-border/50" role="banner">
+          <header className="flex-shrink-0 bg-background/95 border-b border-border/50" role="banner">
             <div className="flex items-center justify-between px-3 h-10">
               <div className="flex items-center">
                 <button
