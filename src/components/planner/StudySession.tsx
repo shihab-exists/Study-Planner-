@@ -81,6 +81,12 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
   const breakEndTimeRef = useRef(breakEndTime);
   const selectedBreakDurationRef = useRef(5);
 
+  // Duration picker state (declared before ref-sync useEffects to avoid TDZ)
+  const [showDurationPicker, setShowDurationPicker] = useState(false);
+  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
+  const [selectedDuration, setSelectedDuration] = useState(settings?.defaultDuration || 30);
+  const [selectedBreakDuration, setSelectedBreakDuration] = useState(5);
+
   useEffect(() => { timeRemainingRef.current = timeRemaining; }, [timeRemaining]);
   useEffect(() => { breakTimeRemainingRef.current = breakTimeRemaining; }, [breakTimeRemaining]);
   useEffect(() => { totalStudiedRef.current = totalStudied; }, [totalStudied]);
@@ -89,12 +95,6 @@ export function StudySession({ studyMode = false }: { studyMode?: boolean }) {
   useEffect(() => { studyEndTimeRef.current = studyEndTime; }, [studyEndTime]);
   useEffect(() => { breakEndTimeRef.current = breakEndTime; }, [breakEndTime]);
   useEffect(() => { selectedBreakDurationRef.current = selectedBreakDuration; }, [selectedBreakDuration]);
-
-  // Duration picker state
-  const [showDurationPicker, setShowDurationPicker] = useState(false);
-  const [pendingTaskId, setPendingTaskId] = useState<string | null>(null);
-  const [selectedDuration, setSelectedDuration] = useState(settings?.defaultDuration || 30);
-  const [selectedBreakDuration, setSelectedBreakDuration] = useState(5);
 
   // Break popup state
   const [showBreakPopup, setShowBreakPopup] = useState(false);
