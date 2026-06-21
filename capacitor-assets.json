@@ -1,0 +1,10 @@
+{
+  "icon": {
+    "sources": [
+      {
+        "filename": "assets/icon.png",
+        "size": 512
+      }
+    ]
+  }
+}
